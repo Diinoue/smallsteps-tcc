@@ -9,7 +9,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "meta")
@@ -38,6 +43,18 @@ public class Meta {
 
     @Column(name = "dt_fim")
     private LocalDateTime dtFim;
+
+    @Column(name = "milestone", nullable = false)
+    private String milestone;
+
+    @Column(name = "url_midia")
+    private String urlMidia;
+
+    @Column(name = "tipo_midia", length = 20)
+    private String tipoMidia;
+
+    @OneToMany(mappedBy = "meta", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<SubMeta> subMetas = new ArrayList<>();
 
     public Meta() {}
 
@@ -109,5 +126,37 @@ public class Meta {
 
     public void setDtFim(LocalDateTime dtFim) {
         this.dtFim = dtFim;
+    }
+
+    public String getMilestone() {
+        return milestone;
+    }
+
+    public void setMilestone(String milestone) {
+        this.milestone = milestone;
+    }
+
+    public List<SubMeta> getSubMetas() {
+        return subMetas;
+    }
+
+    public void setSubMetas(List<SubMeta> subMetas) {
+        this.subMetas = subMetas;
+    }
+
+    public String getUrlMidia() {
+        return urlMidia;
+    }
+
+    public void setUrlMidia(String urlMidia) {
+        this.urlMidia = urlMidia;
+    }
+
+    public String getTipoMidia() {
+        return tipoMidia;
+    }
+
+    public void setTipoMidia(String tipoMidia) {
+        this.tipoMidia = tipoMidia;
     }
 }

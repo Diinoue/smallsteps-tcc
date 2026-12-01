@@ -6,10 +6,10 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,15 +27,18 @@ public class Usuario {
     @Column(name = "nome", nullable = false)
     private String nome;
 
-    @Column(name = "email", nullable = false)
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @Column (name = "senha", nullable = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "senha")
     private String senha;
+
+    @Column(name = "foto")
+    private String foto;
 
     @Column(name = "descricao")
     private String descricao;
-
 
     @Column(name = "streak_num", nullable = false)
     private int streakNum;
@@ -50,20 +53,18 @@ public class Usuario {
     @Column(name = "intervalo_atividade")
     private Duration intervaloAtividade;
 
-    @Column(name = "foto")
-    private String foto;
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    @Column(name = "proximo_intervalo")
+    private Duration proximoIntervalo;
+
+    @Column(name = "ciclo_descongelamento", nullable = false)
+    private Boolean cicloDescongelamento = false;
 
     @Column(name = "streak_publico")
     private Boolean streakPublico = false;
 
     @Column(name = "metas_publicas")
     private Boolean metasPublicas = true;
-
-    @Column(name = "frequencia_num")
-    private Integer frequenciaNum = 2;
-
-    @Column(name = "frequencia_periodo")
-    private String frequenciaPeriodo = "week";
 
     public Usuario() {}
 
@@ -144,6 +145,22 @@ public class Usuario {
         this.intervaloAtividade = intervaloAtividade;
     }
 
+    public Duration getProximoIntervalo() {
+        return proximoIntervalo;
+    }
+
+    public void setProximoIntervalo(Duration proximoIntervalo) {
+        this.proximoIntervalo = proximoIntervalo;
+    }
+
+    public boolean isCicloDescongelamento() {
+        return cicloDescongelamento != null && cicloDescongelamento;
+    }
+
+    public void setCicloDescongelamento(Boolean cicloDescongelamento) {
+        this.cicloDescongelamento = cicloDescongelamento != null ? cicloDescongelamento : false;
+    }
+
     public String getFoto() {
         return foto;
     }
@@ -175,22 +192,4 @@ public class Usuario {
     public void setSenha(String senha) {
         this.senha = senha;
     }
-
-    public Integer getFrequenciaNum() {
-        return frequenciaNum != null ? frequenciaNum : 2;
-    }
-
-    public void setFrequenciaNum(Integer frequenciaNum) {
-        this.frequenciaNum = frequenciaNum;
-    }
-
-    public String getFrequenciaPeriodo() {
-        return frequenciaPeriodo != null ? frequenciaPeriodo : "week";
-    }
-
-    public void setFrequenciaPeriodo(String frequenciaPeriodo) {
-        this.frequenciaPeriodo = frequenciaPeriodo;
-    }
-
-    
 }

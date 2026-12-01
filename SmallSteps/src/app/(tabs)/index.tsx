@@ -4,11 +4,13 @@ import { GoalTimelineCard } from '@/src/components/dashboard/GoalTimelineCard';
 import { StreakCard } from '@/src/components/dashboard/StreakCard';
 import { Button } from '@/src/components/ui/Button';
 import { DashboardDTOResponse } from '@/src/dto/DashboardResponse';
-import { screenService } from '@/src/services';
+import { goalService, screenService } from '@/src/services';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -21,29 +23,48 @@ export default function DashboardScreen() {
   const router = useRouter();
   const [dashboardData, setDashboardData] = useState<DashboardDTOResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const isFetchingRef = useRef(false);
+  const hasLoadedRef = useRef(false);
 
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const colorScheme = useColorScheme();
   const activeColor = useThemeColor({}, 'streakActive');
 
-  useFocusEffect(
-    React.useCallback(() => {
-      loadDashboardData();
-    }, [])
-  );
+  const loadDashboardData = useCallback(async (force = false) => {
+    if (isFetchingRef.current) return;
 
-  const loadDashboardData = async () => {
+    if (!force && hasLoadedRef.current) {
+      setIsLoading(false);
+      return;
+    }
+
+    isFetchingRef.current = true;
+    if (!hasLoadedRef.current) setIsLoading(true);
+
     try {
-      const n = Math.floor(Math.random() * 10) + 1;
-      setIsLoading(true);
-      const response = await screenService.consultarDashboard(n);
+      const response = await screenService.consultarDashboard();
       setDashboardData(response);
+      hasLoadedRef.current = true;
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
+      isFetchingRef.current = false;
     }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboardData(true);
+    }, [loadDashboardData])
+  );
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    loadDashboardData(true);
   };
 
   const handleAddGoal = () => {
@@ -58,10 +79,23 @@ export default function DashboardScreen() {
     router.push(`/goal/edit/${goalId}`);
   };
 
-  const handleDeleteGoal = async (goalId: number) => {
-    // TODO: implementar exclusão via service e recarregar o dashboard
-    // await goalService.deleteGoal(goalId);
-    // await loadDashboardData();
+  const handleDeleteGoal = (goalId: number) => {
+    Alert.alert('Excluir Meta', 'Tem certeza que deseja excluir esta meta?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await goalService.deleteGoal(goalId);
+            await loadDashboardData(true);
+          } catch (error) {
+            console.error('Erro ao excluir meta:', error);
+            Alert.alert('Erro', 'Não foi possível excluir a meta.');
+          }
+        },
+      },
+    ]);
   };
 
   return (
@@ -74,11 +108,19 @@ export default function DashboardScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={activeColor}
+            colors={[activeColor]}
+          />
+        }
       >
         {/* Screen Header */}
         <View style={styles.header}>
           <Text style={[styles.headerTitle, { color: textColor }]}>
-            Your Dashboard
+            Seu Painel
           </Text>
         </View>
 
@@ -96,16 +138,19 @@ export default function DashboardScreen() {
                 ultimaAtividade={dashboardData.ultimaAtividade}
                 ultimoPrazo={dashboardData.ultimoPrazo}
                 intervaloAtividade={dashboardData.intervaloAtividade}
+                proximoIntervalo={dashboardData.proximoIntervalo}
+                cicloDescongelamento={dashboardData.cicloDescongelamento}
+                streakStatus={dashboardData.streakStatus}
               />
             )}
 
             {/* 2. Current Goals Section Header */}
             <View style={styles.goalsHeaderRow}>
               <Text style={[styles.sectionTitle, { color: textColor }]}>
-                Current Goals
+                Metas Atuais
               </Text>
               <Button
-                title="add goal"
+                title="nova meta"
                 variant="pill"
                 customColor={activeColor}
                 size="small"

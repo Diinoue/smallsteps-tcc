@@ -22,15 +22,12 @@ import com.smallsteps.smallsteps.dto.ProfileCurrentGoalDTO;
 import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.ProfileTimelineNodeDTO;
 import com.smallsteps.smallsteps.dto.SubGoalDTOResponse;
-import com.smallsteps.smallsteps.dto.TagDTO;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
 import com.smallsteps.smallsteps.entity.Meta;
 import com.smallsteps.smallsteps.entity.SubMeta;
-import com.smallsteps.smallsteps.entity.Tag;
 import com.smallsteps.smallsteps.entity.TagUsuario;
 import com.smallsteps.smallsteps.entity.Usuario;
 import com.smallsteps.smallsteps.repository.GoalRepository;
-import com.smallsteps.smallsteps.repository.TagRepository;
 import com.smallsteps.smallsteps.repository.TagUsuarioRepository;
 import com.smallsteps.smallsteps.repository.UserRepository;
 import com.smallsteps.smallsteps.security.UserAuthenticated;
@@ -40,17 +37,17 @@ public class UserService implements UserServiceDetails {
     
     private final UserRepository userRepository;
     private final GoalRepository goalRepository;
-    private final TagRepository tagRepository;
+    private final TagService tagService;
     private final TagUsuarioRepository tagUsuarioRepository;
 
     public UserService(
             UserRepository userRepository,
             GoalRepository goalRepository,
-            TagRepository tagRepository,
+            TagService tagService,
             TagUsuarioRepository tagUsuarioRepository) {
         this.userRepository = userRepository;
         this.goalRepository = goalRepository;
-        this.tagRepository = tagRepository;
+        this.tagService = tagService;
         this.tagUsuarioRepository = tagUsuarioRepository;
     }
 
@@ -58,6 +55,7 @@ public class UserService implements UserServiceDetails {
         return userRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
     public DashboardDTOResponse getDashboard(int idUsuario) {
         Usuario usuario = userRepository.findById(idUsuario)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -75,6 +73,9 @@ public class UserService implements UserServiceDetails {
         dashboard.ultimaAtividade = usuario.getUltimaAtividade();
         dashboard.ultimoPrazo = usuario.getUltimoPrazo();
         dashboard.intervaloAtividade = usuario.getIntervaloAtividade();
+        dashboard.proximoIntervalo = usuario.getProximoIntervalo();
+        dashboard.cicloDescongelamento = usuario.isCicloDescongelamento();
+        dashboard.streakStatus = StreakService.calcularEstado(usuario).name();
 
         for (Meta meta : metas) {
             GoalDTOResponse goalDto = new GoalDTOResponse();
@@ -160,24 +161,38 @@ public class UserService implements UserServiceDetails {
             usuario.setMetasPublicas(dto.publicCurrentGoals);
         }
 
-        // Frequência de streak
+        // Duração do ciclo da streak (ex.: 1 dia, 3 dias, 1 semana, 2 semanas, 1 mês)
         if (dto.streakFrequencyCount != null && dto.streakFrequencyCount > 0) {
-            String period = dto.streakFrequencyPeriod != null ? dto.streakFrequencyPeriod.toLowerCase() : "week";
-            usuario.setFrequenciaNum(dto.streakFrequencyCount);
-            usuario.setFrequenciaPeriodo(period);
+            String period = dto.streakFrequencyPeriod != null ? dto.streakFrequencyPeriod.toLowerCase() : "day";
 
             Duration intervalo;
-            if ("day".equals(period)) {
-                long seconds = (long)(86400.0 / dto.streakFrequencyCount);
-                intervalo = Duration.ofSeconds(Math.max(60, seconds));
+            if ("week".equals(period)) {
+                intervalo = Duration.ofDays(dto.streakFrequencyCount * 7L);
             } else if ("month".equals(period)) {
-                long seconds = (long)((30.0 * 86400.0) / dto.streakFrequencyCount);
-                intervalo = Duration.ofSeconds(Math.max(86400, seconds));
+                intervalo = Duration.ofDays(dto.streakFrequencyCount * 30L);
             } else {
-                long seconds = (long)((7.0 * 86400.0) / dto.streakFrequencyCount);
-                intervalo = Duration.ofSeconds(Math.max(3600, seconds));
+                intervalo = Duration.ofDays(dto.streakFrequencyCount);
             }
-            usuario.setIntervaloAtividade(intervalo);
+
+            // Se for a primeira vez que o usuário define a sequência (ultimo_prazo == null),
+            // aplica imediatamente e define ultimo_prazo = data atual + intervalo_atividade.
+            // Caso já tenha um ciclo em andamento, mantém intervalo_atividade e ultimo_prazo
+            // atuais intactos e agenda o novo valor em proximo_intervalo para o próximo ciclo.
+            if (usuario.getUltimoPrazo() == null) {
+                usuario.setIntervaloAtividade(intervalo);
+                usuario.setProximoIntervalo(null);
+                usuario.setUltimoPrazo(LocalDateTime.now().plus(intervalo));
+            } else {
+                Duration atual = usuario.getIntervaloAtividade();
+                if (atual == null) {
+                    usuario.setIntervaloAtividade(intervalo);
+                    usuario.setProximoIntervalo(null);
+                } else if (atual.equals(intervalo)) {
+                    usuario.setProximoIntervalo(null);
+                } else {
+                    usuario.setProximoIntervalo(intervalo);
+                }
+            }
         }
 
         userRepository.save(usuario);
@@ -186,38 +201,33 @@ public class UserService implements UserServiceDetails {
         if (dto.tags != null) {
             tagUsuarioRepository.deleteByIdUsuario(usuario.getId());
             for (String tagNome : dto.tags) {
-                String nomeLimpo = tagNome.trim();
-                if (nomeLimpo.isEmpty()) continue;
-                Tag tag = tagRepository.findByDescricao(nomeLimpo)
-                        .orElseGet(() -> tagRepository.save(new Tag(0, nomeLimpo)));
-                tagUsuarioRepository.save(new TagUsuario(tag.getId(), usuario.getId()));
+                tagService.findOrCreate(tagNome).ifPresent(tag ->
+                        tagUsuarioRepository.save(new TagUsuario(tag.getId(), usuario.getId())));
             }
         }
 
-        // Atualizar visibilidade das metas concluídas no perfil (estante de troféus, máx 5)
+        // Atualizar visibilidade apenas das metas concluídas (achievements) no perfil (máx 5)
         if (dto.visibleAchievementIds != null) {
             List<Integer> allowedIds = dto.visibleAchievementIds.stream()
                     .limit(5)
                     .collect(Collectors.toList());
             List<Meta> todasDoUsuario = goalRepository.findByUsuarioId(usuario.getId());
+            Map<Integer, List<SubMeta>> subMetasPorMeta = goalRepository
+                    .findAllSubMetasByUsuario(usuario.getId())
+                    .stream()
+                    .collect(Collectors.groupingBy(SubMeta::getIdMeta));
             for (Meta meta : todasDoUsuario) {
-                boolean visivel = allowedIds.contains(meta.getId());
-                meta.setVisivel(visivel);
-                goalRepository.save(meta);
+                List<SubMeta> subs = subMetasPorMeta.getOrDefault(meta.getId(), List.of());
+                boolean allSubsConcluidas = !subs.isEmpty() && subs.stream().allMatch(SubMeta::isConcluido);
+                boolean isConcluida = meta.isConcluido() || allSubsConcluidas;
+                if (isConcluida) {
+                    meta.setVisivel(allowedIds.contains(meta.getId()));
+                    goalRepository.save(meta);
+                }
             }
         }
 
         return buildProfileDTO(usuario);
-    }
-
-    /**
-     * Retorna todas as tags cadastradas no banco de dados para a seleção no Editar Perfil
-     */
-    public List<String> getAllTags() {
-        return tagRepository.findAll().stream()
-                .map(Tag::getDescricao)
-                .distinct()
-                .collect(Collectors.toList());
     }
 
     /**
@@ -231,31 +241,34 @@ public class UserService implements UserServiceDetails {
         dto.avatarUrl = usuario.getFoto() != null ? usuario.getFoto() : "";
         dto.description = usuario.getDescricao() != null ? usuario.getDescricao() : "";
         dto.streakCount = usuario.getStreakNum();
+        dto.streakStatus = StreakService.calcularEstado(usuario).name();
+        dto.ultimaAtividade = usuario.getUltimaAtividade();
+        dto.ultimoPrazo = usuario.getUltimoPrazo();
+        dto.intervaloAtividade = usuario.getIntervaloAtividade();
+        dto.proximoIntervalo = usuario.getProximoIntervalo();
+        dto.cicloDescongelamento = usuario.isCicloDescongelamento();
         dto.publicStreak = usuario.isStreakPublico();
         dto.publicCurrentGoals = usuario.isMetasPublicas();
 
-        // Calcular periodicidade de check-in / streak
-        if (usuario.getFrequenciaNum() != null && usuario.getFrequenciaPeriodo() != null) {
-            dto.streakFrequencyCount = usuario.getFrequenciaNum();
-            dto.streakFrequencyPeriod = usuario.getFrequenciaPeriodo();
-        } else if (usuario.getIntervaloAtividade() != null) {
-            long seconds = usuario.getIntervaloAtividade().getSeconds();
-            if (seconds < 86400) {
-                dto.streakFrequencyPeriod = "day";
-                dto.streakFrequencyCount = Math.max(1, (int) Math.round(86400.0 / Math.max(1, seconds)));
+        // Calcular duração exibida no Editar Perfil (usa proximo_intervalo se houver alteração agendada)
+        Duration intervaloConfigurado = usuario.getProximoIntervalo() != null
+                ? usuario.getProximoIntervalo()
+                : usuario.getIntervaloAtividade();
+        if (intervaloConfigurado != null && !intervaloConfigurado.isZero() && !intervaloConfigurado.isNegative()) {
+            long days = Math.max(1, intervaloConfigurado.toDays());
+            if (days % 30 == 0) {
+                dto.streakFrequencyPeriod = "month";
+                dto.streakFrequencyCount = (int) (days / 30);
+            } else if (days % 7 == 0) {
+                dto.streakFrequencyPeriod = "week";
+                dto.streakFrequencyCount = (int) (days / 7);
             } else {
-                long days = seconds / 86400;
-                if (days >= 15) {
-                    dto.streakFrequencyPeriod = "month";
-                    dto.streakFrequencyCount = Math.max(1, (int) Math.round(30.0 / days));
-                } else {
-                    dto.streakFrequencyPeriod = "week";
-                    dto.streakFrequencyCount = Math.max(1, (int) Math.round(7.0 / Math.max(1.0, (double)seconds / 86400.0)));
-                }
+                dto.streakFrequencyPeriod = "day";
+                dto.streakFrequencyCount = (int) days;
             }
         } else {
-            dto.streakFrequencyCount = 2;
-            dto.streakFrequencyPeriod = "week";
+            dto.streakFrequencyCount = 1;
+            dto.streakFrequencyPeriod = "day";
         }
 
         // Buscar tags do usuário
@@ -288,14 +301,17 @@ public class UserService implements UserServiceDetails {
                 long monthsJourney = daysJourney / 30;
                 String journeyText = monthsJourney > 0 ? monthsJourney + " Month journey" : daysJourney + " Days journey";
 
-                String mediaType = (meta.getId() % 2 == 0) ? "image" : "video";
+                String mediaType = meta.getTipoMidia() != null && !meta.getTipoMidia().isBlank()
+                        ? meta.getTipoMidia().toLowerCase()
+                        : "image";
 
                 ProfileAchievementDTO achDto = new ProfileAchievementDTO(
                         meta.getId(),
                         meta.getTitulo(),
                         journeyText,
                         subs.size(),
-                        mediaType
+                        mediaType,
+                        meta.getUrlMidia()
                 );
 
                 // Todas as conquistas finalizadas (para seleção no Editar Perfil)
@@ -306,8 +322,8 @@ public class UserService implements UserServiceDetails {
                     dto.visibleAchievementIds.add(meta.getId());
                     dto.achievements.add(achDto);
                 }
-            } else {
-                // Goal (Objetivo em andamento)
+            } else if (meta.isVisivel()) {
+                // Goal (Objetivo em andamento visível no perfil)
                 ProfileCurrentGoalDTO currentGoal = new ProfileCurrentGoalDTO(meta.getId(), meta.getTitulo());
                 for (SubMeta sub : subs) {
                     long subDays = 30;
@@ -331,6 +347,9 @@ public class UserService implements UserServiceDetails {
     }
 
     public Usuario createUsuario(Usuario user) {
+        if (user.getEmail() != null && userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta cadastrada com este e-mail");
+        }
         return userRepository.save(user);
     }
 

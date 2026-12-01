@@ -1,9 +1,12 @@
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { CommunityPreviewModal } from '@/src/components/community/CommunityPreviewModal';
+import { communityService, PublicCommunityItem } from '@/src/services/communityService';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -27,6 +30,8 @@ export default function AddCommunity() {
   const isDark = colorScheme === 'dark';
 
   const [communityLink, setCommunityLink] = useState('');
+  const [isSearchingCode, setIsSearchingCode] = useState(false);
+  const [foundCommunity, setFoundCommunity] = useState<PublicCommunityItem | null>(null);
 
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
@@ -40,17 +45,48 @@ export default function AddCommunity() {
     router.back();
   };
 
-  const handleJoinByLink = () => {
+  const handleJoinByLink = async () => {
     const trimmed = communityLink.trim();
     if (!trimmed) {
-      Alert.alert('Link necessário', 'Por favor, digite o link ou código da comunidade para entrar.');
+      Alert.alert('Código necessário', 'Por favor, digite o link ou código da comunidade para buscar.');
       return;
     }
-    Alert.alert('Entrar na comunidade', `Procurando comunidade com o código/link: "${trimmed}"...`);
+
+    if (isSearchingCode) return;
+
+    try {
+      setIsSearchingCode(true);
+      const community = await communityService.getCommunityByCode(trimmed);
+      setFoundCommunity(community);
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (status === 404) {
+        Alert.alert(
+          'Comunidade não encontrada',
+          `Nenhuma comunidade foi encontrada para o código "${trimmed}". Verifique e tente novamente.`
+        );
+      } else {
+        console.error('Erro ao buscar comunidade por código:', error);
+        Alert.alert('Erro', 'Não foi possível buscar a comunidade. Tente novamente.');
+      }
+    } finally {
+      setIsSearchingCode(false);
+    }
+  };
+
+  const handleJoinedFromModal = (community: PublicCommunityItem) => {
+    setFoundCommunity(null);
+    setCommunityLink('');
+    Alert.alert('Sucesso!', `Você agora faz parte da comunidade "${community.nome}"!`, [
+      {
+        text: 'OK',
+        onPress: () => router.push('/(tabs)/communities'),
+      },
+    ]);
   };
 
   const handleFindCommunity = () => {
-    Alert.alert('Buscar Comunidade', 'Funcionalidade para explorar e buscar comunidades.');
+    router.push('/(community)/findCommunity' as any);
   };
 
   const handleCreateCommunity = () => {
@@ -86,9 +122,9 @@ export default function AddCommunity() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Section: Use link */}
+          {/* Section: Usar link ou código */}
           <View style={styles.useLinkSection}>
-            <Text style={[styles.useLinkLabel, { color: textColor }]}>Use link:</Text>
+            <Text style={[styles.useLinkLabel, { color: textColor }]}>Usar link ou código:</Text>
 
             <View
               style={[
@@ -114,8 +150,13 @@ export default function AddCommunity() {
                 style={styles.arrowButton}
                 onPress={handleJoinByLink}
                 activeOpacity={0.8}
+                disabled={isSearchingCode}
               >
-                <MaterialIcons name="arrow-forward" size={20} color="#FFFFFF" />
+                {isSearchingCode ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <MaterialIcons name="arrow-forward" size={20} color="#FFFFFF" />
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -132,13 +173,13 @@ export default function AddCommunity() {
             onPress={handleFindCommunity}
             activeOpacity={0.75}
           >
-            <Text style={styles.cardTitle}>Find{'\n'}Community</Text>
+            <Text style={styles.cardTitle}>Buscar{'\n'}Comunidade</Text>
             <View style={styles.iconWrapper}>
               <MaterialIcons name="search" size={38} color={ACCENT_GREEN} />
             </View>
           </TouchableOpacity>
 
-          {/* Card 2: Create Community */}
+          {/* Card 2: Criar Comunidade */}
           <TouchableOpacity
             style={[
               styles.actionCard,
@@ -150,7 +191,7 @@ export default function AddCommunity() {
             onPress={handleCreateCommunity}
             activeOpacity={0.75}
           >
-            <Text style={styles.cardTitle}>Create{'\n'}Community</Text>
+            <Text style={styles.cardTitle}>Criar{'\n'}Comunidade</Text>
             <View style={styles.iconWrapper}>
               <View style={styles.plusSquareIcon}>
                 <MaterialIcons name="add" size={22} color={ACCENT_GREEN} />
@@ -159,6 +200,14 @@ export default function AddCommunity() {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <CommunityPreviewModal
+        visible={!!foundCommunity}
+        community={foundCommunity}
+        onClose={() => setFoundCommunity(null)}
+        onJoined={handleJoinedFromModal}
+        onRequested={(updated) => setFoundCommunity(updated)}
+      />
     </SafeAreaView>
   );
 }

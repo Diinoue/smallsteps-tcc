@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -45,13 +44,15 @@ public class UserServiceTest {
     @Mock
     private TagUsuarioRepository tagUsuarioRepository;
 
-    @InjectMocks
+    private TagService tagService;
     private UserService userService;
 
     private Usuario usuarioTeste;
 
     @BeforeEach
     void setUp() {
+        tagService = new TagService(tagRepository);
+        userService = new UserService(userRepository, goalRepository, tagService, tagUsuarioRepository);
         usuarioTeste = new Usuario();
         usuarioTeste.setId(1);
         usuarioTeste.setNome("Lagarto Voador");
@@ -141,7 +142,7 @@ public class UserServiceTest {
 
         // Tags mock
         Tag tagJazz = new Tag(2, "Jazz");
-        when(tagRepository.findByDescricao("Jazz")).thenReturn(Optional.of(tagJazz));
+        when(tagRepository.findByDescricaoIgnoreCase("Jazz")).thenReturn(Optional.of(tagJazz));
 
         // Metas para atualização de visibilidade
         Meta metaConcluida = new Meta();
@@ -178,22 +179,29 @@ public class UserServiceTest {
         // Verifica salvamento da visibilidade da meta
         verify(goalRepository).save(metaConcluida);
         assertTrue(metaConcluida.isVisivel());
+        assertEquals(Duration.ofDays(21), usuarioTeste.getIntervaloAtividade());
+        assertNotNull(usuarioTeste.getUltimoPrazo());
     }
 
     @Test
-    @DisplayName("Deve retornar todas as tags disponíveis")
-    void deveRetornarTodasAsTags() {
-        when(tagRepository.findAll()).thenReturn(List.of(
-                new Tag(1, "Piano"),
-                new Tag(2, "Jazz"),
-                new Tag(3, "Iniciante")
-        ));
+    @DisplayName("Deve preservar ultimo_prazo atual ao alterar intervalo_atividade no meio de um ciclo")
+    void devePreservarUltimoPrazoAoAlterarIntervaloNoMeioDoCiclo() {
+        LocalDateTime prazoOriginal = LocalDateTime.of(2026, 11, 30, 18, 0, 0);
+        usuarioTeste.setUltimoPrazo(prazoOriginal);
 
-        List<String> tags = userService.getAllTags();
+        when(userRepository.findByEmail("lagarto@email.com")).thenReturn(Optional.of(usuarioTeste));
+        when(userRepository.save(any(Usuario.class))).thenReturn(usuarioTeste);
 
-        assertEquals(3, tags.size());
-        assertTrue(tags.contains("Piano"));
-        assertTrue(tags.contains("Jazz"));
-        assertTrue(tags.contains("Iniciante"));
+        UpdateProfileDTORequest request = new UpdateProfileDTORequest();
+        request.streakFrequencyCount = 7;
+        request.streakFrequencyPeriod = "day";
+
+        ProfileDTOResponse response = userService.updateProfileByEmail("lagarto@email.com", request);
+
+        assertEquals(Duration.ofDays(3), usuarioTeste.getIntervaloAtividade());
+        assertEquals(Duration.ofDays(7), usuarioTeste.getProximoIntervalo());
+        assertEquals(prazoOriginal, usuarioTeste.getUltimoPrazo());
+        assertEquals(1, response.streakFrequencyCount);
+        assertEquals("week", response.streakFrequencyPeriod);
     }
 }

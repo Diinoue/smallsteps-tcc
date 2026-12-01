@@ -12,13 +12,47 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { SubGoalEditItem } from '@/src/components/dashboard/SubGoalEditItem';
 import { Button } from '@/src/components/ui/Button';
 import { IconSymbol } from '@/src/components/ui/icon-symbol';
 import { goalService } from '@/src/services';
-import { Goal, SubGoal } from '@/src/types/goal';
+import { uploadMedia } from '@/src/services/communityService';
+import { SubGoal } from '@/src/types/goal';
+
+function toBackendDateTime(dateStr?: string | null): string | null {
+  if (!dateStr) return null;
+  const trimmed = dateStr.trim();
+  if (!trimmed) return null;
+
+  // Se já for formato ISO (ano-mês-dia)
+  if (trimmed.includes('-')) {
+    const d = new Date(trimmed);
+    if (!isNaN(d.getTime())) {
+      return d.toISOString();
+    }
+    return trimmed;
+  }
+
+  // Se for formato brasileiro dd/MM/yyyy
+  const parts = trimmed.split('/');
+  if (parts.length === 3) {
+    const day = parts[0].padStart(2, '0');
+    const month = parts[1].padStart(2, '0');
+    let year = parts[2];
+    if (year.length === 2) year = `20${year}`;
+    const d = new Date(`${year}-${month}-${day}T12:00:00`);
+    if (!isNaN(d.getTime())) {
+      return d.toISOString();
+    }
+  }
+
+  return trimmed;
+}
 
 export default function EditGoalScreen() {
   const router = useRouter();
@@ -35,6 +69,12 @@ export default function EditGoalScreen() {
   // Estado original da meta ao carregar a página
   const [wasCompletedOnLoad, setWasCompletedOnLoad] = useState(false);
   const [initialCompletedDate, setInitialCompletedDate] = useState<string | null>(null);
+
+  // Anexo de comprovação de conclusão (imagem ou vídeo)
+  const [proofUri, setProofUri] = useState<string | null>(null);
+  const [proofMime, setProofMime] = useState<string | null>(null);
+  const [proofType, setProofType] = useState<'IMAGE' | 'VIDEO' | null>(null);
+  const [proofChanged, setProofChanged] = useState(false);
 
   const backgroundColor = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
@@ -57,12 +97,32 @@ export default function EditGoalScreen() {
       const goal = await goalService.getGoalById(id);
       if (goal) {
         setTitle(goal.title);
-        setTargetMilestone(goal.targetMilestone || '');
-        setSubGoals(goal.subGoals || []);
-        setIsGoalCompleted(goal.completed ?? false);
-        setGoalCompletedDate(goal.completedDate ?? null);
-        setWasCompletedOnLoad(goal.completed ?? false);
-        setInitialCompletedDate(goal.completedDate ?? null);
+        setTargetMilestone(goal.milestone ?? '');
+        // Mapeia SubGoalDTOResponse → SubGoal (formato local da tela)
+        setSubGoals(
+          (goal.subMetas ?? [])
+            .sort((a, b) => a.pos - b.pos)
+            .map((s) => ({
+              id: String(s.id),
+              title: s.titulo,
+              completed: s.concluido,
+              startDate: s.dtInicio ?? undefined,
+              completedDate: s.concluido && s.dtFim ? s.dtFim : null,
+            }))
+        );
+        setIsGoalCompleted(goal.concluido ?? false);
+        setGoalCompletedDate(goal.dtFim ?? null);
+        setWasCompletedOnLoad(goal.concluido ?? false);
+        setInitialCompletedDate(goal.dtFim ?? null);
+        setProofUri(goal.urlMidia ?? null);
+        setProofType(
+          goal.tipoMidia?.toUpperCase() === 'VIDEO'
+            ? 'VIDEO'
+            : goal.urlMidia
+            ? 'IMAGE'
+            : null
+        );
+        setProofChanged(false);
       } else {
         Alert.alert('Erro', 'Meta não encontrada.');
         router.back();
@@ -106,7 +166,7 @@ export default function EditGoalScreen() {
       updated[index] = {
         ...updated[index],
         completed: !currentStatus,
-        completedDate: !currentStatus ? new Date().toLocaleDateString('pt-BR') : null,
+        completedDate: !currentStatus ? new Date().toISOString() : null,
       };
       return updated;
     });
@@ -150,10 +210,53 @@ export default function EditGoalScreen() {
       id: `sg_${Date.now()}`,
       title: '',
       completed: false,
-      startDate: new Date().toLocaleDateString('pt-BR'),
+      startDate: new Date().toISOString(),
       timeAgo: 'Recém criada',
     };
     setSubGoals((prev) => [...prev, newSubGoal]);
+  };
+
+  // Selecionar imagem ou vídeo como comprovante de conclusão
+  const handlePickProof = async (mediaKind: 'IMAGE' | 'VIDEO') => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permissão necessária',
+          'Precisamos da sua permissão para acessar a galeria.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes:
+          mediaKind === 'VIDEO'
+            ? ImagePicker.MediaTypeOptions.Videos
+            : ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: mediaKind === 'IMAGE',
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setProofUri(asset.uri);
+        setProofMime(
+          asset.mimeType || (mediaKind === 'VIDEO' ? 'video/mp4' : 'image/jpeg')
+        );
+        setProofType(mediaKind);
+        setProofChanged(true);
+      }
+    } catch (error) {
+      console.error('Erro ao selecionar mídia de comprovação:', error);
+      Alert.alert('Erro', 'Não foi possível selecionar o arquivo.');
+    }
+  };
+
+  const handleRemoveProof = () => {
+    setProofUri(null);
+    setProofMime(null);
+    setProofType(null);
+    setProofChanged(true);
   };
 
   // Save changes
@@ -162,17 +265,40 @@ export default function EditGoalScreen() {
       Alert.alert('Atenção', 'O título da meta não pode estar vazio.');
       return;
     }
+    if (!targetMilestone.trim()) {
+      Alert.alert('Atenção', 'O objetivo final (milestone) é obrigatório.');
+      return;
+    }
 
     try {
       setIsSaving(true);
+
+      let uploadedUrl: string | undefined;
+      let uploadedType: string | undefined;
+      if (proofChanged) {
+        if (proofUri && proofType) {
+          uploadedUrl = await uploadMedia(
+            proofUri,
+            proofMime || (proofType === 'VIDEO' ? 'video/mp4' : 'image/jpeg')
+          );
+          uploadedType = proofType;
+        } else {
+          uploadedUrl = '';
+          uploadedType = '';
+        }
+      }
+
       await goalService.updateGoal(id, {
-        title: title.trim(),
-        targetMilestone: targetMilestone.trim(),
-        completed: isGoalCompleted,
-        completedDate: isGoalCompleted ? goalCompletedDate : null,
-        subGoals: subGoals.map((sg) => ({
-          ...sg,
-          title: sg.title.trim() || 'Nova submeta',
+        titulo: title.trim(),
+        milestone: targetMilestone.trim(),
+        concluido: isGoalCompleted,
+        dtFim: isGoalCompleted ? (toBackendDateTime(goalCompletedDate) ?? new Date().toISOString()) : undefined,
+        ...(uploadedUrl !== undefined ? { urlMidia: uploadedUrl, tipoMidia: uploadedType } : {}),
+        subMetas: subGoals.map((sg) => ({
+          titulo: sg.title.trim() || 'Nova submeta',
+          concluido: sg.completed ?? false,
+          dtInicio: toBackendDateTime(sg.startDate) ?? new Date().toISOString(),
+          dtFim: sg.completed ? (toBackendDateTime(sg.completedDate) ?? new Date().toISOString()) : null,
         })),
       });
       Alert.alert('Sucesso', 'Alterações salvas com sucesso!');
@@ -234,7 +360,7 @@ export default function EditGoalScreen() {
     } else {
       if (!allSubGoalsCompleted) return;
       setIsGoalCompleted(true);
-      setGoalCompletedDate(initialCompletedDate ?? new Date().toLocaleDateString('pt-BR'));
+      setGoalCompletedDate(initialCompletedDate ?? new Date().toISOString());
     }
   };
 
@@ -294,7 +420,7 @@ export default function EditGoalScreen() {
 
                 <View style={styles.fieldGroup}>
                   <Text style={[styles.fieldLabel, { color: textMuted }]}>
-                    Objetivo Final (Milestone)
+                    Objetivo Final *
                   </Text>
                   <TextInput
                     style={[styles.textInput, { color: textColor, borderColor }]}
@@ -380,6 +506,77 @@ export default function EditGoalScreen() {
                     {completeButtonLabel}
                   </Text>
                 </TouchableOpacity>
+              )}
+
+              {/* Anexo de comprovação ao concluir a meta */}
+              {isGoalCompleted && (
+                <View style={[styles.proofCard, { backgroundColor: surfaceColor, borderColor }]}>
+                  <Text style={[styles.proofTitle, { color: textColor }]}>
+                    Comprovante de Conclusão
+                  </Text>
+                  <Text style={[styles.proofSubtitle, { color: textMuted }]}>
+                    Opcional: anexe uma foto ou vídeo comprovando que você concluiu esta meta.
+                  </Text>
+
+                  {proofUri ? (
+                    <View style={styles.proofPreviewContainer}>
+                      {proofType === 'VIDEO' ? (
+                        <View
+                          style={[
+                            styles.proofVideoBox,
+                            { borderColor, backgroundColor: colorScheme === 'dark' ? '#111827' : '#F3F4F6' },
+                          ]}
+                        >
+                          <MaterialIcons name="videocam" size={34} color={activeColor} />
+                          <Text style={[styles.proofVideoLabel, { color: textColor }]}>
+                            Vídeo anexado
+                          </Text>
+                        </View>
+                      ) : (
+                        <Image
+                          source={{ uri: proofUri }}
+                          style={styles.proofImagePreview}
+                          contentFit="cover"
+                        />
+                      )}
+
+                      <TouchableOpacity
+                        style={styles.removeProofBtn}
+                        onPress={handleRemoveProof}
+                        activeOpacity={0.75}
+                      >
+                        <MaterialIcons name="delete-outline" size={18} color="#EF4444" />
+                        <Text style={styles.removeProofText}>Remover anexo</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.proofButtonsRow}>
+                    <TouchableOpacity
+                      style={[styles.proofPickerBtn, { borderColor: activeColor }]}
+                      onPress={() => handlePickProof('IMAGE')}
+                      activeOpacity={0.75}
+                      disabled={isSaving}
+                    >
+                      <MaterialIcons name="image" size={18} color={activeColor} />
+                      <Text style={[styles.proofPickerText, { color: activeColor }]}>
+                        {proofUri ? 'Trocar imagem' : 'Anexar imagem'}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.proofPickerBtn, { borderColor: activeColor }]}
+                      onPress={() => handlePickProof('VIDEO')}
+                      activeOpacity={0.75}
+                      disabled={isSaving}
+                    >
+                      <MaterialIcons name="videocam" size={18} color={activeColor} />
+                      <Text style={[styles.proofPickerText, { color: activeColor }]}>
+                        {proofUri ? 'Trocar vídeo' : 'Anexar vídeo'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
               )}
             </View>
           </ScrollView>
@@ -551,6 +748,74 @@ const styles = StyleSheet.create({
   },
   completeBtnText: {
     fontSize: 15,
+    fontWeight: '700',
+  },
+  proofCard: {
+    marginTop: 18,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+  },
+  proofTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  proofSubtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  proofPreviewContainer: {
+    marginBottom: 12,
+  },
+  proofImagePreview: {
+    width: '100%',
+    height: 190,
+    borderRadius: 12,
+  },
+  proofVideoBox: {
+    width: '100%',
+    height: 120,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  proofVideoLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  removeProofBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: 4,
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  removeProofText: {
+    color: '#EF4444',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  proofButtonsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  proofPickerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingVertical: 11,
+  },
+  proofPickerText: {
+    fontSize: 13,
     fontWeight: '700',
   },
 });
