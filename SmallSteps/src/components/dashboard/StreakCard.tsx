@@ -109,6 +109,64 @@ export function calcularStatusStreak(
 }
 
 /**
+ * Retorna true quando a streak está no ciclo de carência após descongelar
+ * (cicloDescongelamento === true e ainda dentro de ultimoPrazo).
+ */
+export function isEmCicloDescongelamento(
+  ultimoPrazo: string | null | undefined,
+  cicloDescongelamento?: boolean,
+  agora: Date = new Date(),
+): boolean {
+  if (!cicloDescongelamento || !ultimoPrazo) return false;
+  const prazoMs = parseData(ultimoPrazo);
+  return Number.isFinite(prazoMs) && agora.getTime() <= prazoMs;
+}
+
+/**
+ * Formata uma duração em milissegundos (ou até uma data ISO) em texto curto PT-BR
+ * (ex.: "2 dias e 5 horas", "12h 30min", "45 min", "menos de 1 min").
+ * Retorna null se o prazo for inválido ou já tiver passado.
+ */
+export function formatRemainingDuration(
+  prazoOrMs: string | number | null | undefined,
+  agora: Date = new Date(),
+): string | null {
+  if (prazoOrMs == null) return null;
+
+  let diffMs: number;
+  if (typeof prazoOrMs === 'number') {
+    diffMs = prazoOrMs;
+  } else {
+    const prazo = parseData(prazoOrMs);
+    if (!Number.isFinite(prazo) || Number.isNaN(prazo)) return null;
+    diffMs = prazo - agora.getTime();
+  }
+
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return null;
+
+  const totalMin = Math.floor(diffMs / 60000);
+  if (totalMin <= 0) return 'menos de 1 min';
+
+  const hours = Math.floor(totalMin / 60);
+  const minutes = totalMin % 60;
+
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    const dayLabel = days === 1 ? 'dia' : 'dias';
+    if (remHours === 0) {
+      return `${days} ${dayLabel}`;
+    }
+    const hourLabel = remHours === 1 ? 'hora' : 'horas';
+    return `${days} ${dayLabel} e ${remHours} ${hourLabel}`;
+  }
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`;
+  }
+  return `${minutes} min`;
+}
+
+/**
  * Retorna o tempo que falta a partir de hoje até o dia do ultimo_prazo.
  * Aceita a string da data (ex: "2026-10-26 23:59:00") ou milissegundos restantes.
  */
@@ -130,19 +188,8 @@ export function formatTimeLeft(
   if (!Number.isFinite(diffMs)) return 'Pendente';
   if (diffMs <= 0) return 'Prazo encerrado';
 
-  const totalMin = Math.floor(diffMs / 60000);
-  const hours = Math.floor(totalMin / 60);
-  const minutes = totalMin % 60;
-
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24);
-    const remHours = hours % 24;
-    const dayLabel = days === 1 ? 'dia' : 'dias';
-    const hourLabel = remHours === 1 ? 'hora' : 'horas';
-    return `${days} ${dayLabel} e ${remHours} ${hourLabel} restantes`;
-  }
-  if (hours > 0) return `${hours}h ${minutes}min restantes`;
-  return `${minutes} min restantes`;
+  const duracao = formatRemainingDuration(diffMs, agora);
+  return duracao ? `${duracao} restantes` : 'Prazo encerrado';
 }
 
 export function StreakCard({
@@ -160,6 +207,7 @@ export function StreakCard({
   const surfaceColor = useThemeColor({}, 'surface');
 
   const days = streakNum;
+  const agora = new Date();
   const status: StreakStatus =
     streakStatus === StreakStatus.ATIVO ||
     streakStatus === StreakStatus.PENDENTE ||
@@ -169,17 +217,21 @@ export function StreakCard({
           ultimaAtividade,
           ultimoPrazo,
           intervaloAtividade,
-          new Date(),
+          agora,
           cicloDescongelamento,
           proximoIntervalo,
         );
+
+  const isUnfreezingCycle =
+    status === StreakStatus.PENDENTE &&
+    isEmCicloDescongelamento(ultimoPrazo, cicloDescongelamento, agora);
 
   const getStatusColor = (): string => {
     switch (status) {
       case StreakStatus.ATIVO:
         return activeColor;
       case StreakStatus.PENDENTE:
-        return warningColor;
+        return isUnfreezingCycle ? activeColor : warningColor;
       case StreakStatus.CONGELADO:
         return frozenColor;
       default:
@@ -191,17 +243,24 @@ export function StreakCard({
 
   const getSubtext = (): string => {
     switch (status) {
-      case StreakStatus.ATIVO:
-        return 'Passo concluído!';
+      case StreakStatus.ATIVO: {
+        const proximoEm = formatRemainingDuration(ultimoPrazo, agora);
+        return proximoEm
+          ? `Passo concluído! Próximo em ${proximoEm}`
+          : 'Passo concluído!';
+      }
       case StreakStatus.PENDENTE: {
+        if (isUnfreezingCycle) {
+          const retomeEm = formatRemainingDuration(ultimoPrazo, agora);
+          return retomeEm
+            ? `Em descongelamento • retome em ${retomeEm}`
+            : 'Em descongelamento';
+        }
         const janela = getJanela(ultimoPrazo, intervaloAtividade, proximoIntervalo);
         if (!janela) return 'Faça uma publicação para começar!';
-        const now = Date.now();
-        if (cicloDescongelamento && now <= janela.prazo) {
-          return `Em descongelamento • ${formatTimeLeft(janela.prazo - now)}`;
-        }
+        const now = agora.getTime();
         const alvoMs = now > janela.prazo ? janela.fim - now : janela.prazo - now;
-        return formatTimeLeft(alvoMs);
+        return formatTimeLeft(alvoMs, agora);
       }
       case StreakStatus.CONGELADO:
         return 'Congelada';

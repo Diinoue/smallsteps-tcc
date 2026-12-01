@@ -20,7 +20,11 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { useProfile, UserProfileData } from '@/src/context/ProfileContext';
 import { AchievementCard } from '@/src/components/profile/AchievementCard';
 import { CurrentGoalCard } from '@/src/components/profile/CurrentGoalCard';
-import { calcularStatusStreak } from '@/src/components/dashboard/StreakCard';
+import {
+  calcularStatusStreak,
+  formatRemainingDuration,
+  isEmCicloDescongelamento,
+} from '@/src/components/dashboard/StreakCard';
 import { StreakStatus } from '@/src/dto/DashboardResponse';
 import { loginService } from '@/src/services/loginService';
 import { userService } from '@/src/services/userService';
@@ -140,16 +144,14 @@ export default function ProfileScreen() {
           profile.proximoIntervalo ?? null
         );
 
-  const isUnfreezingCycle = (() => {
-    if (!profile.cicloDescongelamento || !profile.ultimoPrazo) return false;
-    const prazoMs = new Date(
-      profile.ultimoPrazo.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1')
-    ).getTime();
-    return Number.isFinite(prazoMs) && Date.now() <= prazoMs;
-  })();
+  const isUnfreezingCycle = isEmCicloDescongelamento(
+    profile.ultimoPrazo,
+    Boolean(profile.cicloDescongelamento)
+  );
 
   const streakDisplayColor = isOwnProfile
-    ? ownStreakStatus === StreakStatus.ATIVO
+    ? ownStreakStatus === StreakStatus.ATIVO ||
+      (ownStreakStatus === StreakStatus.PENDENTE && isUnfreezingCycle)
       ? activeColor
       : ownStreakStatus === StreakStatus.PENDENTE
       ? warningColor
@@ -165,12 +167,20 @@ export default function ProfileScreen() {
         : 'ac-unit'
       : 'local-fire-department';
 
+  const nextCheckInRemaining = isOwnProfile
+    ? formatRemainingDuration(profile.ultimoPrazo ?? null)
+    : null;
+
   const streakFooterLabel = isOwnProfile
     ? ownStreakStatus === StreakStatus.ATIVO
-      ? 'Sequência ativa'
+      ? nextCheckInRemaining
+        ? `Sequência ativa • próximo em ${nextCheckInRemaining}`
+        : 'Sequência ativa'
       : ownStreakStatus === StreakStatus.PENDENTE
       ? isUnfreezingCycle
-        ? 'Sequência em descongelamento — retome no próximo ciclo'
+        ? nextCheckInRemaining
+          ? `Em descongelamento • retome em ${nextCheckInRemaining}`
+          : 'Sequência em descongelamento — retome no próximo ciclo'
         : 'Sequência pendente — publique em uma comunidade'
       : 'Sequência congelada — publique para retomar'
     : 'Sequência pública';

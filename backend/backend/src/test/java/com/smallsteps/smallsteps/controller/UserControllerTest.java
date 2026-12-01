@@ -3,7 +3,6 @@ package com.smallsteps.smallsteps.controller;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,12 +17,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
-import com.smallsteps.smallsteps.entity.Tag;
 import com.smallsteps.smallsteps.entity.Usuario;
 import com.smallsteps.smallsteps.repository.GoalRepository;
 import com.smallsteps.smallsteps.repository.TagRepository;
 import com.smallsteps.smallsteps.repository.TagUsuarioRepository;
 import com.smallsteps.smallsteps.repository.UserRepository;
+import com.smallsteps.smallsteps.service.TagService;
 import com.smallsteps.smallsteps.service.UserService;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +43,7 @@ public class UserControllerTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    private TagService tagService;
     private UserService userService;
     private UserController userController;
     private Usuario usuarioTeste;
@@ -51,7 +51,8 @@ public class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, goalRepository, tagRepository, tagUsuarioRepository);
+        tagService = new TagService(tagRepository);
+        userService = new UserService(userRepository, goalRepository, tagService, tagUsuarioRepository);
         userController = new UserController(userService, passwordEncoder);
 
         usuarioTeste = new Usuario();
@@ -101,20 +102,5 @@ public class UserControllerTest {
         assertNotNull(response);
         assertEquals(1, response.id);
         assertEquals("Lagarto Voador", response.name);
-    }
-
-    @Test
-    @DisplayName("GET /users/tags deve retornar tags cadastradas")
-    void deveRetornarTags() {
-        when(tagRepository.findAllByOrderByDescricaoAsc()).thenReturn(List.of(
-                new Tag(1, "Piano"),
-                new Tag(2, "Leitura"),
-                new Tag(3, "Saude")
-        ));
-
-        List<String> tags = userController.getTags();
-
-        assertEquals(3, tags.size());
-        assertTrue(tags.contains("Piano"));
     }
 }

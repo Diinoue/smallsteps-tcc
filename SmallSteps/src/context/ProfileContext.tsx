@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { userService } from '../services/userService';
+import { tagService } from '../services/tagService';
 import { authSession } from '../services/authSession';
 
 export interface ProfileAchievement {
@@ -112,7 +113,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       const [dadosRemotos, tagsRemotas] = await Promise.all([
         userService.consultarPerfil(),
-        userService.buscarTags(),
+        tagService.buscarTags(),
       ]);
 
       if (dadosRemotos) {

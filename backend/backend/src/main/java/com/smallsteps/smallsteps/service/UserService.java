@@ -22,15 +22,12 @@ import com.smallsteps.smallsteps.dto.ProfileCurrentGoalDTO;
 import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.ProfileTimelineNodeDTO;
 import com.smallsteps.smallsteps.dto.SubGoalDTOResponse;
-import com.smallsteps.smallsteps.dto.TagDTO;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
 import com.smallsteps.smallsteps.entity.Meta;
 import com.smallsteps.smallsteps.entity.SubMeta;
-import com.smallsteps.smallsteps.entity.Tag;
 import com.smallsteps.smallsteps.entity.TagUsuario;
 import com.smallsteps.smallsteps.entity.Usuario;
 import com.smallsteps.smallsteps.repository.GoalRepository;
-import com.smallsteps.smallsteps.repository.TagRepository;
 import com.smallsteps.smallsteps.repository.TagUsuarioRepository;
 import com.smallsteps.smallsteps.repository.UserRepository;
 import com.smallsteps.smallsteps.security.UserAuthenticated;
@@ -40,17 +37,17 @@ public class UserService implements UserServiceDetails {
     
     private final UserRepository userRepository;
     private final GoalRepository goalRepository;
-    private final TagRepository tagRepository;
+    private final TagService tagService;
     private final TagUsuarioRepository tagUsuarioRepository;
 
     public UserService(
             UserRepository userRepository,
             GoalRepository goalRepository,
-            TagRepository tagRepository,
+            TagService tagService,
             TagUsuarioRepository tagUsuarioRepository) {
         this.userRepository = userRepository;
         this.goalRepository = goalRepository;
-        this.tagRepository = tagRepository;
+        this.tagService = tagService;
         this.tagUsuarioRepository = tagUsuarioRepository;
     }
 
@@ -204,11 +201,8 @@ public class UserService implements UserServiceDetails {
         if (dto.tags != null) {
             tagUsuarioRepository.deleteByIdUsuario(usuario.getId());
             for (String tagNome : dto.tags) {
-                String nomeLimpo = tagNome.trim();
-                if (nomeLimpo.isEmpty()) continue;
-                Tag tag = tagRepository.findByDescricao(nomeLimpo)
-                        .orElseGet(() -> tagRepository.save(new Tag(0, nomeLimpo)));
-                tagUsuarioRepository.save(new TagUsuario(tag.getId(), usuario.getId()));
+                tagService.findOrCreate(tagNome).ifPresent(tag ->
+                        tagUsuarioRepository.save(new TagUsuario(tag.getId(), usuario.getId())));
             }
         }
 
@@ -234,23 +228,6 @@ public class UserService implements UserServiceDetails {
         }
 
         return buildProfileDTO(usuario);
-    }
-
-    /**
-     * Busca tags cadastradas no banco de dados (todas ou filtradas por termo de pesquisa)
-     */
-    public List<String> getAllTags() {
-        return getAllTags(null);
-    }
-
-    public List<String> getAllTags(String query) {
-        List<Tag> tags = (query != null && !query.trim().isEmpty())
-                ? tagRepository.findByDescricaoContainingIgnoreCaseOrderByDescricaoAsc(query.trim())
-                : tagRepository.findAllByOrderByDescricaoAsc();
-        return tags.stream()
-                .map(Tag::getDescricao)
-                .distinct()
-                .collect(Collectors.toList());
     }
 
     /**

@@ -23,7 +23,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { useProfile } from '@/src/context/ProfileContext';
 import { uploadMedia } from '@/src/services/communityService';
-import { userService } from '@/src/services/userService';
+import { tagService } from '@/src/services/tagService';
 import { SquareCheckbox } from '@/src/components/profile/SquareCheckbox';
 
 const ACCENT_GREEN = '#34C759';
@@ -120,7 +120,7 @@ export default function EditProfileScreen() {
   const handleSearchTags = useCallback(async (query?: string) => {
     try {
       setSearchingTags(true);
-      const result = await userService.buscarTags(query);
+      const result = await tagService.buscarTags(query);
       setFoundTags(result);
     } finally {
       setSearchingTags(false);

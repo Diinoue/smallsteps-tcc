@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -109,18 +108,6 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sem permissão para editar o perfil de outro usuário");
         }
         return userService.updateProfileById(id, dto);
-    }
-
-    /**
-     * Retorna a lista de todas as tags cadastradas no banco de dados
-     */
-    public List<String> getTags() {
-        return userService.getAllTags(null);
-    }
-
-    @GetMapping("/tags")
-    public List<String> getTags(@RequestParam(required = false) String q) {
-        return userService.getAllTags(q);
     }
 
     /**

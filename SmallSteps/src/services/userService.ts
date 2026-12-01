@@ -60,23 +60,6 @@ export const userService = {
       return false;
     }
   },
-
-  /**
-   * Busca tags cadastradas na tabela 'tag' do banco de dados (todas ou filtradas por termo).
-   * Chama GET /users/tags?q=...
-   */
-  async buscarTags(query?: string): Promise<string[]> {
-    try {
-      const trimmed = query?.trim();
-      const { data } = await api.get<string[]>("/users/tags", {
-        params: trimmed ? { q: trimmed } : undefined,
-      });
-      return data || [];
-    } catch (error) {
-      console.warn("userService.buscarTags: backend indisponível. Usando tags locais.", error);
-      return [];
-    }
-  },
 };
 
 // Mantém export nomeado de função para compatibilidade existente

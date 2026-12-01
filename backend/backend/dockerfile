@@ -1,0 +1,27 @@
+# Estágio 1: Compilação (Build)
+# Usa uma imagem que já vem com Maven e Java 17 (JDK) instalados
+FROM maven:3.9-eclipse-temurin-17-alpine AS build
+WORKDIR /app
+
+# Copia primeiro o pom.xml e baixa as dependências.
+# Assim o Docker reaproveita o cache e não baixa tudo de novo a cada mudança no código.
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copia o código-fonte e gera o arquivo .war executável do Spring Boot
+COPY src ./src
+RUN mvn package -DskipTests -B
+
+# Estágio 2: Execução (Runtime)
+# Usa uma imagem bem menor, apenas com o Java 17 para rodar a aplicação (JRE)
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+
+# Copia somente o .war compilado do estágio anterior
+COPY --from=build /app/target/*.war app.war
+
+# Documenta a porta usada pelo Spring Boot
+EXPOSE 8080
+
+# Comando que inicia o backend quando o container sobe
+ENTRYPOINT ["java", "-jar", "app.war"]

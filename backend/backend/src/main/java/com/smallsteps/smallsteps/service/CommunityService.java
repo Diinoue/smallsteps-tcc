@@ -21,7 +21,6 @@ import com.smallsteps.smallsteps.entity.Comunidade;
 import com.smallsteps.smallsteps.entity.Participam;
 import com.smallsteps.smallsteps.entity.ParticipamId;
 import com.smallsteps.smallsteps.entity.SolicitamId;
-import com.smallsteps.smallsteps.entity.Tag;
 import com.smallsteps.smallsteps.entity.TagComunidade;
 import com.smallsteps.smallsteps.entity.Usuario;
 import com.smallsteps.smallsteps.enums.Cargo;
@@ -29,7 +28,6 @@ import com.smallsteps.smallsteps.repository.CommunityRepository;
 import com.smallsteps.smallsteps.repository.ParticipamRepository;
 import com.smallsteps.smallsteps.repository.SolicitamRepository;
 import com.smallsteps.smallsteps.repository.TagComunidadeRepository;
-import com.smallsteps.smallsteps.repository.TagRepository;
 import com.smallsteps.smallsteps.repository.UserRepository;
 
 @Service
@@ -42,7 +40,7 @@ public class CommunityService {
     private final ParticipamRepository participamRepository;
     private final SolicitamRepository solicitamRepository;
     private final UserRepository userRepository;
-    private final TagRepository tagRepository;
+    private final TagService tagService;
     private final TagComunidadeRepository tagComunidadeRepository;
 
     @PersistenceContext
@@ -53,13 +51,13 @@ public class CommunityService {
             ParticipamRepository participamRepository,
             SolicitamRepository solicitamRepository,
             UserRepository userRepository,
-            TagRepository tagRepository,
+            TagService tagService,
             TagComunidadeRepository tagComunidadeRepository) {
         this.communityRepository = communityRepository;
         this.participamRepository = participamRepository;
         this.solicitamRepository = solicitamRepository;
         this.userRepository = userRepository;
-        this.tagRepository = tagRepository;
+        this.tagService = tagService;
         this.tagComunidadeRepository = tagComunidadeRepository;
     }
 
@@ -136,16 +134,8 @@ public class CommunityService {
         // Associa as tags se fornecidas
         if (dto.getTags() != null && !dto.getTags().isEmpty()) {
             for (String tagStr : dto.getTags()) {
-                if (tagStr != null && !tagStr.trim().isEmpty()) {
-                    String limpa = tagStr.trim().replaceAll("^#", "");
-                    if (!limpa.isEmpty()) {
-                        Tag tag = tagRepository.findByDescricaoIgnoreCase(limpa)
-                                .orElseGet(() -> tagRepository.save(new Tag(0, limpa)));
-
-                        TagComunidade tagCom = new TagComunidade(tag.getId(), salva.getId());
-                        tagComunidadeRepository.save(tagCom);
-                    }
-                }
+                tagService.findOrCreate(tagStr).ifPresent(tag ->
+                        tagComunidadeRepository.save(new TagComunidade(tag.getId(), salva.getId())));
             }
         }
 
@@ -173,16 +163,8 @@ public class CommunityService {
         if (dto.getTags() != null) {
             tagComunidadeRepository.deleteByIdComunidade(id);
             for (String tagStr : dto.getTags()) {
-                if (tagStr != null && !tagStr.trim().isEmpty()) {
-                    String limpa = tagStr.trim().replaceAll("^#", "");
-                    if (!limpa.isEmpty()) {
-                        Tag tag = tagRepository.findByDescricaoIgnoreCase(limpa)
-                                .orElseGet(() -> tagRepository.save(new Tag(0, limpa)));
-
-                        TagComunidade tagCom = new TagComunidade(tag.getId(), salva.getId());
-                        tagComunidadeRepository.save(tagCom);
-                    }
-                }
+                tagService.findOrCreate(tagStr).ifPresent(tag ->
+                        tagComunidadeRepository.save(new TagComunidade(tag.getId(), salva.getId())));
             }
         }
 
@@ -236,7 +218,7 @@ public class CommunityService {
 
         List<TagComunidade> tagComunidades = tagComunidadeRepository.findByIdComunidade(c.getId());
         List<String> tags = tagComunidades.stream()
-                .map(tc -> tagRepository.findById(tc.getIdTag()).map(Tag::getDescricao).orElse(null))
+                .map(tc -> tagService.findDescricaoById(tc.getIdTag()).orElse(null))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
         dto.setTags(tags);

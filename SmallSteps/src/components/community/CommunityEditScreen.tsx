@@ -23,7 +23,7 @@ import {
   communityService,
   uploadMedia,
 } from '@/src/services/communityService';
-import { userService } from '@/src/services/userService';
+import { tagService } from '@/src/services/tagService';
 
 const ACCENT_GREEN = '#34C759';
 const DARK_GREEN = '#28833F';
@@ -143,7 +143,7 @@ export function CommunityEditScreen({
   const handleSearchTags = useCallback(async (query?: string) => {
     try {
       setSearchingTags(true);
-      const result = await userService.buscarTags(query);
+      const result = await tagService.buscarTags(query);
       setFoundTags(result);
     } finally {
       setSearchingTags(false);
