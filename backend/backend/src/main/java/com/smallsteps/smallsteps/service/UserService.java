@@ -14,13 +14,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.smallsteps.smallsteps.dto.DashboardDTOResponse;
-import com.smallsteps.smallsteps.dto.GoalDTOResponse;
 import com.smallsteps.smallsteps.dto.ProfileAchievementDTO;
 import com.smallsteps.smallsteps.dto.ProfileCurrentGoalDTO;
 import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.ProfileTimelineNodeDTO;
-import com.smallsteps.smallsteps.dto.SubGoalDTOResponse;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
 import com.smallsteps.smallsteps.dto.UserDTO;
 import com.smallsteps.smallsteps.entity.Meta;
@@ -54,52 +51,6 @@ public class UserService implements UserServiceDetails {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional(readOnly = true)
-    public DashboardDTOResponse getDashboard(int idUsuario) {
-        Usuario usuario = userRepository.findById(idUsuario)
-                .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado"));
-
-        List<Meta> metas = goalRepository.findByUsuarioIdAndConcluidoFalse(idUsuario);
-
-        Map<Integer, List<SubMeta>> subMetasPorMeta = goalRepository
-                .findSubMetasByUsuario(idUsuario)
-                .stream()
-                .collect(Collectors.groupingBy(SubMeta::getIdMeta));
-
-        DashboardDTOResponse dashboard = new DashboardDTOResponse();
-        dashboard.streakNum = usuario.getStreakNum();
-        dashboard.ultimaAtividade = usuario.getUltimaAtividade();
-        dashboard.ultimoPrazo = usuario.getUltimoPrazo();
-        dashboard.intervaloAtividade = usuario.getIntervaloAtividade();
-        dashboard.proximoIntervalo = usuario.getProximoIntervalo();
-        dashboard.cicloDescongelamento = usuario.isCicloDescongelamento();
-        dashboard.streakStatus = StreakService.calcularEstado(usuario).name();
-
-        for (Meta meta : metas) {
-            GoalDTOResponse goalDto = new GoalDTOResponse();
-            goalDto.id = meta.getId();
-            goalDto.title = meta.getTitulo();
-            goalDto.concluido = meta.isConcluido();
-            goalDto.dtInicio = meta.getDtInicio();
-            goalDto.dtFim = meta.getDtFim();
-
-            for (SubMeta sub : subMetasPorMeta.getOrDefault(meta.getId(), List.of())) {
-                SubGoalDTOResponse subDto = new SubGoalDTOResponse();
-                subDto.id = sub.getId();
-                subDto.concluido = sub.isConcluido();
-                subDto.titulo = sub.getTitulo();
-                subDto.dtInicio = sub.getDtInicio();
-                subDto.dtFim = sub.getDtFim();
-                subDto.pos = sub.getPos();
-                goalDto.subMetas.add(subDto);
-            }
-
-            dashboard.metas.add(goalDto);
-        }
-
-        return dashboard;
-    }
-    
      // Retorna o perfil completo do usuário logado buscando por e-mail
     public ProfileDTOResponse getProfileByEmail(String email) {
         Usuario usuario = userRepository.findByEmail(email)
