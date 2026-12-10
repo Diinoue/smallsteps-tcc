@@ -60,7 +60,7 @@ public class TagServiceTest {
         Tag tagJazz = new Tag(2, "Jazz");
         when(tagRepository.findByDescricaoIgnoreCase("Jazz")).thenReturn(Optional.of(tagJazz));
 
-        Optional<Tag> result = tagService.findOrCreate("  #Jazz  ");
+        Optional<Tag> result = tagService.findByDescricao("  ##Jazz  ");
 
         assertTrue(result.isPresent());
         assertEquals(2, result.get().getId());
@@ -68,25 +68,22 @@ public class TagServiceTest {
     }
 
     @Test
-    @DisplayName("Deve criar nova tag quando não existir no banco")
-    void deveCriarNovaTagQuandoNaoExistir() {
+    @DisplayName("Deve retornar vazio e não criar nova tag quando não existir no banco")
+    void deveRetornarVazioQuandoTagNaoExistir() {
         when(tagRepository.findByDescricaoIgnoreCase("Corrida")).thenReturn(Optional.empty());
-        when(tagRepository.save(any(Tag.class))).thenReturn(new Tag(10, "Corrida"));
 
-        Optional<Tag> result = tagService.findOrCreate("#Corrida");
+        Optional<Tag> result = tagService.findByDescricao("#Corrida");
 
-        assertTrue(result.isPresent());
-        assertEquals(10, result.get().getId());
-        assertEquals("Corrida", result.get().getDescricao());
-        verify(tagRepository).save(any(Tag.class));
+        assertTrue(result.isEmpty());
+        verify(tagRepository, never()).save(any(Tag.class));
     }
 
     @Test
     @DisplayName("Deve retornar vazio para descrição nula ou em branco")
     void deveRetornarVazioParaDescricaoInvalida() {
-        assertTrue(tagService.findOrCreate(null).isEmpty());
-        assertTrue(tagService.findOrCreate("   ").isEmpty());
-        assertTrue(tagService.findOrCreate("#").isEmpty());
+        assertTrue(tagService.findByDescricao(null).isEmpty());
+        assertTrue(tagService.findByDescricao("   ").isEmpty());
+        assertTrue(tagService.findByDescricao("#").isEmpty());
         verifyNoInteractions(tagRepository);
     }
 }

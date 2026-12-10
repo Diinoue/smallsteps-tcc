@@ -134,7 +134,7 @@ public class CommunityService {
         // Associa as tags se fornecidas
         if (dto.getTags() != null && !dto.getTags().isEmpty()) {
             for (String tagStr : dto.getTags()) {
-                tagService.findOrCreate(tagStr).ifPresent(tag ->
+                tagService.findByDescricao(tagStr).ifPresent(tag ->
                         tagComunidadeRepository.save(new TagComunidade(tag.getId(), salva.getId())));
             }
         }
@@ -163,7 +163,7 @@ public class CommunityService {
         if (dto.getTags() != null) {
             tagComunidadeRepository.deleteByIdComunidade(id);
             for (String tagStr : dto.getTags()) {
-                tagService.findOrCreate(tagStr).ifPresent(tag ->
+                tagService.findByDescricao(tagStr).ifPresent(tag ->
                         tagComunidadeRepository.save(new TagComunidade(tag.getId(), salva.getId())));
             }
         }

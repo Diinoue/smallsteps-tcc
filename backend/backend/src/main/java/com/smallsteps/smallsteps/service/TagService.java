@@ -19,17 +19,14 @@ public class TagService {
         this.tagRepository = tagRepository;
     }
 
-    /**
-     * Busca todas as tags cadastradas no banco de dados ordenadas alfabeticamente.
-     */
+    
+    // Busca todas as tags cadastradas no banco de dados ordenadas alfabeticamente.     
     @Transactional(readOnly = true)
     public List<String> getAllTags() {
         return getAllTags(null);
     }
-
-    /**
-     * Busca tags cadastradas no banco de dados (todas ou filtradas por termo de pesquisa).
-     */
+    
+     // Busca tags cadastradas no banco de dados (todas ou filtradas por termo de pesquisa).     
     @Transactional(readOnly = true)
     public List<String> getAllTags(String query) {
         List<Tag> tags = (query != null && !query.trim().isEmpty())
@@ -40,22 +37,18 @@ public class TagService {
                 .distinct()
                 .collect(Collectors.toList());
     }
-
-    /**
-     * Normaliza a descrição da tag e busca existente (case-insensitive) ou cria uma nova no banco.
-     */
-    @Transactional
-    public Optional<Tag> findOrCreate(String rawDescricao) {
+    
+    // Busca uma tag existente (case-insensitive) no banco.
+    @Transactional(readOnly = true)
+    public Optional<Tag> findByDescricao(String rawDescricao) {
         if (rawDescricao == null) {
             return Optional.empty();
         }
-        String limpa = rawDescricao.trim().replaceAll("^#", "").trim();
+        String limpa = rawDescricao.trim().replaceAll("^#+", "").trim();
         if (limpa.isEmpty()) {
             return Optional.empty();
         }
-        Tag tag = tagRepository.findByDescricaoIgnoreCase(limpa)
-                .orElseGet(() -> tagRepository.save(new Tag(0, limpa)));
-        return Optional.of(tag);
+        return tagRepository.findByDescricaoIgnoreCase(limpa);
     }
 
     /**

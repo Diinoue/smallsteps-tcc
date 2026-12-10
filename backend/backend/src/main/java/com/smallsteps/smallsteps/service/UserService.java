@@ -184,7 +184,7 @@ public class UserService implements UserServiceDetails {
         if (dto.tags != null) {
             tagUsuarioRepository.deleteByIdUsuario(usuario.getId());
             for (String tagNome : dto.tags) {
-                tagService.findOrCreate(tagNome).ifPresent(tag ->
+                tagService.findByDescricao(tagNome).ifPresent(tag ->
                         tagUsuarioRepository.save(new TagUsuario(tag.getId(), usuario.getId())));
             }
         }
