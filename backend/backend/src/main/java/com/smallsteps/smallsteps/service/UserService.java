@@ -3,17 +3,16 @@ package com.smallsteps.smallsteps.service;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.smallsteps.smallsteps.dto.DashboardDTOResponse;
 import com.smallsteps.smallsteps.dto.GoalDTOResponse;
@@ -23,6 +22,7 @@ import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.ProfileTimelineNodeDTO;
 import com.smallsteps.smallsteps.dto.SubGoalDTOResponse;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
+import com.smallsteps.smallsteps.dto.UserDTO;
 import com.smallsteps.smallsteps.entity.Meta;
 import com.smallsteps.smallsteps.entity.SubMeta;
 import com.smallsteps.smallsteps.entity.TagUsuario;
@@ -39,27 +39,25 @@ public class UserService implements UserServiceDetails {
     private final GoalRepository goalRepository;
     private final TagService tagService;
     private final TagUsuarioRepository tagUsuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UserService(
             UserRepository userRepository,
             GoalRepository goalRepository,
             TagService tagService,
-            TagUsuarioRepository tagUsuarioRepository) {
+            TagUsuarioRepository tagUsuarioRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.goalRepository = goalRepository;
         this.tagService = tagService;
         this.tagUsuarioRepository = tagUsuarioRepository;
-    }
-
-    public List<Usuario> readUsuario() {
-        return userRepository.findAll();
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
     public DashboardDTOResponse getDashboard(int idUsuario) {
         Usuario usuario = userRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+                .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado"));
 
         List<Meta> metas = goalRepository.findByUsuarioIdAndConcluidoFalse(idUsuario);
 
@@ -101,46 +99,31 @@ public class UserService implements UserServiceDetails {
 
         return dashboard;
     }
-
-    /**
-     * Retorna o perfil completo do usuário buscando por e-mail (usuário logado via token JWT)
-     */
+    
+     // Retorna o perfil completo do usuário logado buscando por e-mail
     public ProfileDTOResponse getProfileByEmail(String email) {
         Usuario usuario = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuário não encontrado com e-mail: " + email));
+                .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado com e-mail: " + email));
         return buildProfileDTO(usuario);
     }
-
-    /**
-     * Retorna o perfil por ID (para perfil próprio ou perfil público de terceiros)
-     */
+    
+     // Retorna o perfil por ID (para perfil próprio ou perfil público de terceiros)     
     public ProfileDTOResponse getProfileById(int idUsuario) {
         Usuario usuario = userRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuário não encontrado com ID: " + idUsuario));
+                .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado com ID: " + idUsuario));
         return buildProfileDTO(usuario);
     }
 
     /**
-     * Atualiza as informações do perfil do usuário logado (por e-mail do token)
+     * Atualiza as informações do perfil do usuário logado
      */
     @Transactional
     public ProfileDTOResponse updateProfileByEmail(String email, UpdateProfileDTORequest dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("Dados do perfil são obrigatórios");
+        }
         Usuario usuario = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuário não encontrado com e-mail: " + email));
-        return updateProfileInternal(usuario, dto);
-    }
-
-    /**
-     * Atualiza as informações do perfil por ID
-     */
-    @Transactional
-    public ProfileDTOResponse updateProfileById(int idUsuario, UpdateProfileDTORequest dto) {
-        Usuario usuario = userRepository.findById(idUsuario)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuário não encontrado com ID: " + idUsuario));
+                .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado com e-mail: " + email));
         return updateProfileInternal(usuario, dto);
     }
 
@@ -230,9 +213,8 @@ public class UserService implements UserServiceDetails {
         return buildProfileDTO(usuario);
     }
 
-    /**
-     * Monta o DTO de perfil exatamente no formato esperado pelo React Native
-     */
+    
+    // Monta o DTO de perfil exatamente no formato esperado pelo front     
     private ProfileDTOResponse buildProfileDTO(Usuario usuario) {
         ProfileDTOResponse dto = new ProfileDTOResponse();
         dto.id = usuario.getId();
@@ -346,20 +328,24 @@ public class UserService implements UserServiceDetails {
         return dto;
     }
 
-    public Usuario createUsuario(Usuario user) {
-        if (user.getEmail() != null && userRepository.findByEmail(user.getEmail()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta cadastrada com este e-mail");
+    public Usuario createUsuario(UserDTO dto) {
+        if (dto == null
+                || dto.getName() == null || dto.getName().isBlank()
+                || dto.getEmail() == null || dto.getEmail().isBlank()
+                || dto.getPassword() == null || dto.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Nome, e-mail e senha são obrigatórios");
         }
-        return userRepository.save(user);
-    }
 
-    public Usuario updateUsuario(Usuario user) {
-        return userRepository.save(user);
-    }
+        String normalizedEmail = dto.getEmail().trim().toLowerCase();
+        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+            throw new IllegalStateException("Já existe uma conta cadastrada com este e-mail");
+        }
 
-    public boolean deleteUsuario(int id) {
-        userRepository.deleteById(id);
-        return true;
+        Usuario user = new Usuario();
+        user.setNome(dto.getName().trim());
+        user.setEmail(normalizedEmail);
+        user.setSenha(passwordEncoder.encode(dto.getPassword()));
+        return userRepository.save(user);
     }
 
     // Método de autenticação

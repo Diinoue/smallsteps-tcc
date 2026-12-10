@@ -6,8 +6,8 @@ import static org.mockito.Mockito.*;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,9 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.smallsteps.smallsteps.dto.ProfileDTOResponse;
 import com.smallsteps.smallsteps.dto.UpdateProfileDTORequest;
+import com.smallsteps.smallsteps.dto.UserDTO;
 import com.smallsteps.smallsteps.entity.Meta;
 import com.smallsteps.smallsteps.entity.SubMeta;
 import com.smallsteps.smallsteps.entity.Tag;
@@ -44,6 +46,9 @@ public class UserServiceTest {
     @Mock
     private TagUsuarioRepository tagUsuarioRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     private TagService tagService;
     private UserService userService;
 
@@ -52,7 +57,7 @@ public class UserServiceTest {
     @BeforeEach
     void setUp() {
         tagService = new TagService(tagRepository);
-        userService = new UserService(userRepository, goalRepository, tagService, tagUsuarioRepository);
+        userService = new UserService(userRepository, goalRepository, tagService, tagUsuarioRepository, passwordEncoder);
         usuarioTeste = new Usuario();
         usuarioTeste.setId(1);
         usuarioTeste.setNome("Lagarto Voador");
@@ -203,5 +208,65 @@ public class UserServiceTest {
         assertEquals(prazoOriginal, usuarioTeste.getUltimoPrazo());
         assertEquals(1, response.streakFrequencyCount);
         assertEquals("week", response.streakFrequencyPeriod);
+    }
+
+    @Test
+    @DisplayName("Deve criar usuario normalizando nome/email e criptografando senha")
+    void deveCriarUsuarioComSucesso() {
+        UserDTO dto = new UserDTO();
+        dto.setName("  Maria Silva  ");
+        dto.setEmail("  Maria@Email.COM ");
+        dto.setPassword("segredo123");
+
+        when(userRepository.findByEmail("maria@email.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("segredo123")).thenReturn("encoded_segredo123");
+        when(userRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Usuario salvo = userService.createUsuario(dto);
+
+        assertEquals("Maria Silva", salvo.getNome());
+        assertEquals("maria@email.com", salvo.getEmail());
+        assertEquals("encoded_segredo123", salvo.getSenha());
+        verify(userRepository).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Deve lancar IllegalArgumentException quando campos obrigatorios estiverem ausentes")
+    void deveRejeitarCriacaoQuandoCamposObrigatoriosAusentes() {
+        UserDTO dto = new UserDTO();
+        dto.setName("Maria");
+        dto.setEmail("   ");
+        dto.setPassword("segredo123");
+
+        assertThrows(IllegalArgumentException.class, () -> userService.createUsuario(dto));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Deve lancar IllegalStateException quando email ja estiver cadastrado")
+    void deveRejeitarCriacaoQuandoEmailJaExiste() {
+        UserDTO dto = new UserDTO();
+        dto.setName("Maria");
+        dto.setEmail("  LAGARTO@email.com ");
+        dto.setPassword("segredo123");
+
+        when(userRepository.findByEmail("lagarto@email.com")).thenReturn(Optional.of(usuarioTeste));
+
+        assertThrows(IllegalStateException.class, () -> userService.createUsuario(dto));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Deve lancar NoSuchElementException quando perfil por ID nao existir")
+    void deveLancarExcecaoQuandoPerfilPorIdNaoExistir() {
+        when(userRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThrows(NoSuchElementException.class, () -> userService.getProfileById(99));
+    }
+
+    @Test
+    @DisplayName("Deve lancar IllegalArgumentException ao atualizar perfil com DTO nulo")
+    void deveLancarExcecaoAoAtualizarPerfilComDtoNulo() {
+        assertThrows(IllegalArgumentException.class, () -> userService.updateProfileByEmail("lagarto@email.com", null));
     }
 }
