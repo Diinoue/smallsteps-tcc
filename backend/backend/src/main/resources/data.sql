@@ -48,21 +48,21 @@ INSERT INTO usuario (id, streak_num, intervalo_atividade, proximo_intervalo, cic
 --  15  (Privada,  #f4a261) -> Ana JA SOLICITOU entrada (testar estado "Pendente" no modal por codigo)
 -- ---------------------------------------------------------------------
 INSERT INTO comunidade (id, privado, dt_criacao, foto, nome, descricao, codigo_convite) VALUES
-(1,  false, '2026-01-10 10:00:00', 'https://images.unsplash.com/photo-1452626038306-9aae5e071dd3?w=150&auto=format&fit=crop&q=80', 'Corredores de Fim de Semana', 'Grupo para quem corre 5k, 10k ou meia maratona aos sabados e domingos, com dicas de treino e encontros no parque.', '#5b1c27'),
-(2,  true,  '2026-02-15 14:30:00', 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=150&auto=format&fit=crop&q=80', 'Clube do Livro',              'Leituras mensais de classicos e contemporaneos com debates semanais e resenhas colaborativas.',                   '#a3f912'),
-(3,  false, '2026-03-05 09:00:00', 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=150&auto=format&fit=crop&q=80', 'Devs em Estudo',              'Comunidade de programadores compartilhando metas de estudo, projetos open source e dicas de arquitetura.',          '#2e8b57'),
-(4,  false, '2026-04-20 16:45:00', 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=150&auto=format&fit=crop&q=80', 'Hortas Urbanas',              'Cultivo de temperos, hortalicas e compostagem caseira em apartamentos e quintais.',                                 '#c49a6c'),
-(5,  true,  '2026-05-01 07:00:00', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=150&auto=format&fit=crop&q=80', 'Meditação Diária',            'Praticas diarias de atencao plena, respiracao guiada e habito de desacelerar antes de comecar o dia.',              '#7d4e99'),
-(6,  false, '2026-05-10 11:00:00', 'https://images.unsplash.com/photo-1520045892732-304bc3ac5d8e?w=150&auto=format&fit=crop&q=80', 'Sk8 Tarumã',                  'Sessoes de skate street e bowl para iniciantes e veteranos na pista do Taruma.',                                    '#ff6b35'),
-(7,  false, '2026-05-15 15:30:00', 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=150&auto=format&fit=crop&q=80', 'Corredores do Tingui',        'Treinos leves e intervalados no Parque Tingui todas as tercas e quintas ao amanhecer.',                            '#3a86ff'),
-(8,  false, '2026-05-20 09:00:00', 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=150&auto=format&fit=crop&q=80', 'Desbravadores CWB',           'Trilhas ecologicas, montanhismo e escalada na Serra do Mar paranaense.',                                           '#8338ec'),
-(9,  false, '2026-05-25 14:00:00', NULL,                                                                                           'Roller Wizards',              'Patins inline e quad para passeios noturnos urbanos e aprendizado de manobras basicas.',                           '#fb5607'),
-(10, false, '2026-06-01 10:00:00', NULL,                                                                                           'Hydroentusiastas',            'Grupo dedicado a natacao em piscina e aguas abertas com desafios mensais de metragem.',                            '#00b4d8'),
-(11, false, '2026-06-05 16:00:00', 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=150&auto=format&fit=crop&q=80', 'StreetArt Grafite CWB',       'Troca de tecnicas de desenho, stencil e murais urbanos pela cidade.',                                              '#e63946'),
-(12, false, '2026-06-10 18:00:00', NULL,                                                                                           'BookWorm',                    'Desafios de leitura diaria para quem quer ler pelo menos 20 paginas por dia.',                                     '#457b9d'),
-(13, false, '2026-06-12 19:30:00', NULL,                                                                                           'Badminton Bigorrilho',        'Partidas amistosas e treinos de agilidade toda quarta-feira a noite.',                                             '#2a9d8f'),
-(14, true,  '2026-06-15 14:00:00', 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=150&auto=format&fit=crop&q=80', 'Piano & Harmonia',            'Comunidade privada para praticantes de piano compartilharem evolucao de pecas, leitura a primeira vista e teoria.', '#11ab42'),
-(15, true,  '2026-06-20 11:00:00', 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=150&auto=format&fit=crop&q=80', 'Fotografia Analógica',        'Espaco fechado para troca de revelacoes 35mm, dicas de exposicao e safaris fotograficos.',                         '#f4a261');
+(1,  false, '2026-01-10 10:00:00', NULL, 'Corredores de Fim de Semana', 'Grupo para quem corre 5k, 10k ou meia maratona aos sabados e domingos, com dicas de treino e encontros no parque.', '#5b1c27'),
+(2,  true,  '2026-02-15 14:30:00', NULL, 'Clube do Livro',              'Leituras mensais de classicos e contemporaneos com debates semanais e resenhas colaborativas.',                   '#a3f912'),
+(3,  false, '2026-03-05 09:00:00', NULL, 'Devs em Estudo',              'Comunidade de programadores compartilhando metas de estudo, projetos open source e dicas de arquitetura.',          '#2e8b57'),
+(4,  false, '2026-04-20 16:45:00', NULL, 'Hortas Urbanas',              'Cultivo de temperos, hortalicas e compostagem caseira em apartamentos e quintais.',                                 '#c49a6c'),
+(5,  true,  '2026-05-01 07:00:00', NULL, 'Meditação Diária',            'Praticas diarias de atencao plena, respiracao guiada e habito de desacelerar antes de comecar o dia.',              '#7d4e99'),
+(6,  false, '2026-05-10 11:00:00', NULL, 'Sk8 Tarumã',                  'Sessoes de skate street e bowl para iniciantes e veteranos na pista do Taruma.',                                    '#ff6b35'),
+(7,  false, '2026-05-15 15:30:00', NULL, 'Corredores do Tingui',        'Treinos leves e intervalados no Parque Tingui todas as tercas e quintas ao amanhecer.',                            '#3a86ff'),
+(8,  false, '2026-05-20 09:00:00', NULL, 'Desbravadores CWB',           'Trilhas ecologicas, montanhismo e escalada na Serra do Mar paranaense.',                                           '#8338ec'),
+(9,  false, '2026-05-25 14:00:00', NULL, 'Roller Wizards',              'Patins inline e quad para passeios noturnos urbanos e aprendizado de manobras basicas.',                           '#fb5607'),
+(10, false, '2026-06-01 10:00:00', NULL, 'Hydroentusiastas',            'Grupo dedicado a natacao em piscina e aguas abertas com desafios mensais de metragem.',                            '#00b4d8'),
+(11, false, '2026-06-05 16:00:00', NULL, 'StreetArt Grafite CWB',       'Troca de tecnicas de desenho, stencil e murais urbanos pela cidade.',                                              '#e63946'),
+(12, false, '2026-06-10 18:00:00', NULL, 'BookWorm',                    'Desafios de leitura diaria para quem quer ler pelo menos 20 paginas por dia.',                                     '#457b9d'),
+(13, false, '2026-06-12 19:30:00', NULL, 'Badminton Bigorrilho',        'Partidas amistosas e treinos de agilidade toda quarta-feira a noite.',                                             '#2a9d8f'),
+(14, true,  '2026-06-15 14:00:00', NULL, 'Piano & Harmonia',            'Comunidade privada para praticantes de piano compartilharem evolucao de pecas, leitura a primeira vista e teoria.', '#11ab42'),
+(15, true,  '2026-06-20 11:00:00', NULL, 'Fotografia Analógica',        'Espaco fechado para troca de revelacoes 35mm, dicas de exposicao e safaris fotograficos.',                         '#f4a261');
 
 -- ---------------------------------------------------------------------
 -- TAG (30 tags variadas para busca no banco)
@@ -208,39 +208,39 @@ INSERT INTO post (id, id_comunidade, id_usuario, dt_criacao, descricao, tipo_mid
 -- Comunidade 1: Corredores de Fim de Semana
 (1,  1, 1,  NOW() - INTERVAL '5 days',  'Bom dia, pessoal! Quem topa uma corrida de 5 km no domingo de manha?',                                            'TEXT',  NULL),
 (2,  1, 2,  NOW() - INTERVAL '4 days',  'Dica de treino: alongar por 10 minutos depois da corrida reduz muito a dor muscular.',                             'TEXT',  NULL),
-(3,  1, 5,  NOW() - INTERVAL '3 days',  'Completei meus primeiros 10 km sem parar hoje cedo! Vista incrivel no parque.',                                    'IMAGE', 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800'),
-(4,  1, 1,  NOW() - INTERVAL '1 day',   'Treino intervalado de tiros de 400m concluido! Preparacao firme para a meia maratona.',                            'IMAGE', 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=800'),
+(3,  1, 5,  NOW() - INTERVAL '3 days',  'Completei meus primeiros 10 km sem parar hoje cedo! Vista incrivel no parque.',                                    'TEXT',  NULL),
+(4,  1, 1,  NOW() - INTERVAL '1 day',   'Treino intervalado de tiros de 400m concluido! Preparacao firme para a meia maratona.',                            'TEXT',  NULL),
 (5,  1, 3,  NOW() - INTERVAL '8 hours', 'Alguem tem recomendacao de tenis leve para corrida no asfalto?',                                                   'TEXT',  NULL),
 -- Comunidade 2: Clube do Livro
-(6,  2, 3,  NOW() - INTERVAL '4 days',  'O livro do mes sera "Dom Casmurro". Vamos discutir no dia 30!',                                                    'IMAGE', 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800'),
+(6,  2, 3,  NOW() - INTERVAL '4 days',  'O livro do mes sera "Dom Casmurro". Vamos discutir no dia 30!',                                                    'TEXT',  NULL),
 (7,  2, 5,  NOW() - INTERVAL '2 days',  'Ja passei da metade da leitura e estou anotando varios trechos para o nosso debate.',                              'TEXT',  NULL),
 -- Comunidade 3: Devs em Estudo
 (8,  3, 4,  NOW() - INTERVAL '5 days',  'Alguem tem recomendacao de curso de PostgreSQL para quem esta comecando?',                                         'TEXT',  NULL),
 (9,  3, 9,  NOW() - INTERVAL '3 days',  'Compartilhando um resumo sobre indices B-tree e performance de consultas SQL.',                                    'TEXT',  NULL),
-(10, 3, 1,  NOW() - INTERVAL '2 days',  'Finalizei minha primeira API REST em Spring Boot com autenticacao JWT!',                                         'IMAGE', 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800'),
+(10, 3, 1,  NOW() - INTERVAL '2 days',  'Finalizei minha primeira API REST em Spring Boot com autenticacao JWT!',                                         'TEXT',  NULL),
 (11, 3, 8,  NOW() - INTERVAL '12 hours','Dica: use EXPLAIN ANALYZE sempre antes de criar indices novos em tabelas grandes.',                                'TEXT',  NULL),
 -- Comunidade 4: Hortas Urbanas
-(12, 4, 7,  NOW() - INTERVAL '3 days',  'Minhas mudas de manjericao finalmente brotaram na varanda!',                                                       'IMAGE', 'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=800'),
+(12, 4, 7,  NOW() - INTERVAL '3 days',  'Minhas mudas de manjericao finalmente brotaram na varanda!',                                                       'TEXT',  NULL),
 -- Comunidade 5: Meditacao Diaria
 (13, 5, 10, NOW() - INTERVAL '3 days',  'Sessao guiada de respiracao de 10 minutos hoje as 6h30. Confiram o video!',                                        'VIDEO', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'),
 (14, 5, 5,  NOW() - INTERVAL '2 days',  'Consegui meditar 21 dias seguidos. Obrigada pelo apoio, grupo!',                                                   'TEXT',  NULL),
-(15, 5, 1,  NOW() - INTERVAL '2 hours', 'Comecei o dia com 15 minutos de silencio e cafe. Faz toda diferenca no foco!',                                   'IMAGE', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800'),
+(15, 5, 1,  NOW() - INTERVAL '2 hours', 'Comecei o dia com 15 minutos de silencio e cafe. Faz toda diferenca no foco!',                                   'TEXT',  NULL),
 -- Comunidade 14: Piano & Harmonia
 (16, 14, 1, NOW() - INTERVAL '4 days',  'Bem-vindos ao grupo Piano & Harmonia! Compartilhem qual peca estao estudando esta semana.',                        'TEXT',  NULL),
-(17, 14, 3, NOW() - INTERVAL '2 days',  'Estou praticando Canon in D bem devagar com metronomo a 60 BPM.',                                                  'IMAGE', 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=800'),
+(17, 14, 3, NOW() - INTERVAL '2 days',  'Estou praticando Canon in D bem devagar com metronomo a 60 BPM.',                                                  'TEXT',  NULL),
 (18, 14, 5, NOW() - INTERVAL '6 hours', 'Gravei um trecho curto do meu estudo de escalas maiores hoje!',                                                    'VIDEO', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4');
 
 -- ---------------------------------------------------------------------
 -- EVENTO
 -- ---------------------------------------------------------------------
 INSERT INTO evento (id, id_comunidade, id_usuario, dia_inicio, dia_fim, horario_inicio, horario_fim, titulo, local, descricao, foto) VALUES
-(1,  1,  1,  '2026-12-06', '2026-12-06', '07:00', '09:00', 'Corrida no Parque Barigui',     'Parque Barigui, portão principal', 'Corrida leve de 5 km seguida de café coletivo e alongamento.', 'https://images.unsplash.com/photo-1452626038306-9aae5e071dd3?w=600'),
+(1,  1,  1,  '2026-12-06', '2026-12-06', '07:00', '09:00', 'Corrida no Parque Barigui',     'Parque Barigui, portão principal', 'Corrida leve de 5 km seguida de café coletivo e alongamento.', NULL),
 (2,  1,  2,  '2026-12-13', '2026-12-13', '06:30', '08:30', 'Treino Longão 12 km',           'Parque Tingui, pista central',     'Treino de resistência em ritmo conversacional para preparação de prova.', NULL),
 (3,  2,  3,  '2026-12-10', '2026-12-10', '19:30', '21:30', 'Debate: Dom Casmurro',          'Biblioteca Central, sala 2',       'Discussão do livro do mês com lanche comunitário.', NULL),
 (4,  3,  4,  '2026-12-12', '2026-12-13', '09:00', '17:00', 'Hackathon de Banco de Dados',   'Online (Google Meet)',             'Maratona de modelagem e otimização de consultas SQL.', NULL),
 (5,  4,  7,  '2026-12-08', '2026-12-08', '10:00', '12:30', 'Oficina de Compostagem',        'Horta Comunitária da Vila',        'Aprenda a montar sua composteira caseira passo a passo.', NULL),
-(6,  5,  10, '2026-12-14', '2026-12-14', '06:00', '08:00', 'Retiro de Meditação Matinal',   'Sítio Recanto Verde',              'Manhã de práticas guiadas, respiração consciente e silêncio.', 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600'),
-(7,  14, 1,  '2026-12-18', '2026-12-18', '19:00', '21:00', 'Sarau de Piano Online',         'Online (Discord)',                 'Apresentação informal de 3 minutos para cada membro tocar o que praticou no mês.', 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=600');
+(6,  5,  10, '2026-12-14', '2026-12-14', '06:00', '08:00', 'Retiro de Meditação Matinal',   'Sítio Recanto Verde',              'Manhã de práticas guiadas, respiração consciente e silêncio.', NULL),
+(7,  14, 1,  '2026-12-18', '2026-12-18', '19:00', '21:00', 'Sarau de Piano Online',         'Online (Discord)',                 'Apresentação informal de 3 minutos para cada membro tocar o que praticou no mês.', NULL);
 
 -- ---------------------------------------------------------------------
 -- COMENTARIO (id_evento OU id_post preenchido; o outro fica NULL)
@@ -273,15 +273,15 @@ INSERT INTO meta (id, id_usuario, concluido, visivel, dt_inicio, dt_fim, titulo,
 (1,  1,  false, true,  '2026-09-01 00:00:00', '2026-12-31 23:59:00', 'Correr uma meia maratona',                    'Completar os 21 km oficiais em menos de 2h',               NULL, NULL),
 (2,  3,  false, true,  '2026-01-01 00:00:00', '2026-12-31 23:59:00', 'Ler 52 livros em 2026',                       'Completar a leitura e resenha dos 52 livros',              NULL, NULL),
 (3,  4,  false, false, '2026-10-01 00:00:00', NULL,                  'Aprender PostgreSQL avançado',                'Certificação e otimização de queries em produção',         NULL, NULL),
-(4,  5,  true,  true,  '2026-09-01 00:00:00', '2026-09-30 23:59:00', 'Meditar 30 dias seguidos',                    'Completar os 30 dias ininterruptos de prática matinal',    'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800', 'IMAGE'),
+(4,  5,  true,  true,  '2026-09-01 00:00:00', '2026-09-30 23:59:00', 'Meditar 30 dias seguidos',                    'Completar os 30 dias ininterruptos de prática matinal',    NULL, NULL),
 (5,  7,  false, true,  '2026-04-20 00:00:00', '2026-11-30 23:59:00', 'Montar horta com 10 espécies',                'Colheita própria de temperos e hortaliças frescas',        NULL, NULL),
-(6,  1,  true,  true,  '2026-01-05 00:00:00', '2026-04-05 23:59:00', 'Treinar 3x por semana durante 3 meses',       'Consistência física de 12 semanas completadas',            'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800', 'IMAGE'),
+(6,  1,  true,  true,  '2026-01-05 00:00:00', '2026-04-05 23:59:00', 'Treinar 3x por semana durante 3 meses',       'Consistência física de 12 semanas completadas',            NULL, NULL),
 (7,  1,  false, true,  '2026-10-01 00:00:00', '2026-12-20 23:59:00', 'Baixar o tempo dos 5 km para 25 minutos',     'Bater o recorde pessoal de 25 min nos 5 km',               NULL, NULL),
 (8,  1,  false, false, '2026-10-10 00:00:00', NULL,                  'Aprender a preparar cafés especiais',         'Dominar métodos de extração V60 e Aeropress',              NULL, NULL),
-(9,  2,  true,  true,  '2026-02-01 00:00:00', '2026-05-31 23:59:00', 'Organizar 12 treinos de fim de semana',       '12 encontros do grupo realizados com sucesso',             'https://images.unsplash.com/photo-1452626038306-9aae5e071dd3?w=800', 'IMAGE'),
+(9,  2,  true,  true,  '2026-02-01 00:00:00', '2026-05-31 23:59:00', 'Organizar 12 treinos de fim de semana',       '12 encontros do grupo realizados com sucesso',             NULL, NULL),
 (10, 2,  false, true,  '2026-09-01 00:00:00', '2026-12-31 23:59:00', 'Completar 10 km em menos de 55 minutos',      'Tempo sub-55 nos 10 km em prova oficial',                  NULL, NULL),
 (11, 2,  false, false, '2026-10-15 00:00:00', NULL,                  'Fazer check-up médico completo',              'Todos os exames realizados e validados pelo médico',       NULL, NULL),
-(12, 3,  true,  true,  '2026-01-01 00:00:00', '2026-03-31 23:59:00', 'Escrever 10 resenhas de livros',              'Publicar as 10 resenhas na comunidade',                    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800', 'IMAGE'),
+(12, 3,  true,  true,  '2026-01-01 00:00:00', '2026-03-31 23:59:00', 'Escrever 10 resenhas de livros',              'Publicar as 10 resenhas na comunidade',                    NULL, NULL),
 (13, 3,  false, true,  '2026-07-01 00:00:00', '2026-12-15 23:59:00', 'Ler 3 clássicos da literatura brasileira',    'Leitura concluída com notas de estudo',                    NULL, NULL),
 (14, 3,  false, false, '2026-08-01 00:00:00', NULL,                  'Organizar a estante e catalogar o acervo',    'Catálogo digital completo de 100% dos livros',             NULL, NULL),
 (15, 3,  true,  true,  '2026-05-01 00:00:00', '2026-06-30 23:59:00', 'Ler 30 minutos por dia durante 60 dias',      '60 dias ininterruptos de leitura diária',                  NULL, NULL),
@@ -292,7 +292,7 @@ INSERT INTO meta (id, id_usuario, concluido, visivel, dt_inicio, dt_fim, titulo,
 (20, 6,  false, true,  '2026-06-01 00:00:00', '2026-12-31 23:59:00', 'Nadar 1 km sem parar',                        'Bater 1000m contínuos na piscina',                         NULL, NULL),
 (21, 6,  false, true,  '2026-10-01 00:00:00', '2026-11-30 23:59:00', 'Ler 3 livros sobre formação de hábitos',      'Conclusão das 3 leituras com plano de ação prático',       NULL, NULL),
 (22, 6,  false, false, '2026-09-20 00:00:00', NULL,                  'Começar uma horta de ervas',                  'Ervas frescas prontas para consumo diário',                NULL, NULL),
-(23, 7,  true,  true,  '2026-01-15 00:00:00', '2026-03-15 23:59:00', 'Montar uma composteira caseira',              'Composteira ativa produzindo húmus de qualidade',          'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=800', 'IMAGE'),
+(23, 7,  true,  true,  '2026-01-15 00:00:00', '2026-03-15 23:59:00', 'Montar uma composteira caseira',              'Composteira ativa produzindo húmus de qualidade',          NULL, NULL),
 (24, 7,  false, true,  '2026-08-01 00:00:00', '2026-12-20 23:59:00', 'Cultivar 5 temperos na varanda',              'Vasos montados com colheita semanal',                      NULL, NULL),
 (25, 7,  false, true,  '2026-10-01 00:00:00', '2026-11-30 23:59:00', 'Organizar a oficina de compostagem',          'Oficina comunitária realizada com 15 participantes',       NULL, NULL),
 (26, 7,  true,  false, '2026-02-01 00:00:00', '2026-04-30 23:59:00', 'Ler 3 livros sobre permacultura',             'Aplicação prática dos princípios no jardim comunitário',   NULL, NULL),
@@ -309,7 +309,7 @@ INSERT INTO meta (id, id_usuario, concluido, visivel, dt_inicio, dt_fim, titulo,
 (37, 10, false, false, '2026-10-10 00:00:00', NULL,                  'Organizar o retiro de meditação',             'Retiro de final de semana realizado',                      NULL, NULL),
 -- Metas extras da Ana (id 1) para demonstrar todos os estados de conclusao e comprovante de midia
 (38, 1,  false, true,  '2026-08-01 00:00:00', NULL,                  'Tocar Canon in D no piano',                   'Executar a peça inteira sem pausas a 80 BPM',              NULL, NULL),
-(39, 1,  true,  true,  '2026-05-10 00:00:00', '2026-07-15 23:59:00', 'Completar primeira corrida de 10 km',         'Cruzar a linha de chegada abaixo de 1 hora',               'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=800', 'IMAGE'),
+(39, 1,  true,  true,  '2026-05-10 00:00:00', '2026-07-15 23:59:00', 'Completar primeira corrida de 10 km',         'Cruzar a linha de chegada abaixo de 1 hora',               NULL, NULL),
 (40, 1,  true,  true,  '2026-06-01 00:00:00', '2026-09-10 23:59:00', 'Gravar Prelude No. 1 no piano',               'Publicar gravação completa em vídeo',                      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', 'VIDEO'),
 (41, 1,  true,  false, '2026-08-01 00:00:00', '2026-09-01 23:59:00', '30 dias sem açúcar refinado',                 'Completar o desafio de 30 dias consecutivos',              NULL, NULL);
 

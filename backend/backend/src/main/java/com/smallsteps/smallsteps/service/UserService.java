@@ -259,12 +259,12 @@ public class UserService implements UserServiceDetails {
                 // Goal (Objetivo em andamento visível no perfil)
                 ProfileCurrentGoalDTO currentGoal = new ProfileCurrentGoalDTO(meta.getId(), meta.getTitulo());
                 for (SubMeta sub : subs) {
-                    long subDays = 30;
-                    if (sub.getDtInicio() != null && sub.getDtFim() != null) {
-                        subDays = Math.max(1, ChronoUnit.DAYS.between(sub.getDtInicio(), sub.getDtFim()));
+                    String label = "";
+                    if (sub.isConcluido() && sub.getDtInicio() != null && sub.getDtFim() != null) {
+                        long subDays = Math.max(1, ChronoUnit.DAYS.between(sub.getDtInicio(), sub.getDtFim()));
+                        long subMonths = subDays / 30;
+                        label = subMonths > 0 ? subMonths + " Months" : subDays + " days";
                     }
-                    long subMonths = subDays / 30;
-                    String label = subMonths > 0 ? subMonths + " Months" : subDays + " days";
 
                     currentGoal.nodes.add(new ProfileTimelineNodeDTO(
                             sub.getId(),
