@@ -101,15 +101,21 @@ export default function Cadastro() {
     } catch (erro) {
       let mensagem = "Erro ao realizar o cadastro. Tente novamente mais tarde.";
       if (axios.isAxiosError(erro)) {
-        console.log("Status de erro:", erro.response?.status);
-        console.log("Detalhes do erro:", erro.response?.data);
+        const status = erro.response?.status;
+        const data = erro.response?.data;
+        console.log("Status de erro:", status);
+        console.log("Detalhes do erro:", data);
 
-        if (typeof erro.response?.data === "string") {
-          mensagem = erro.response.data;
-        } else if (erro.response?.data?.message) {
-          mensagem = erro.response.data.message;
-        } else if (erro.response?.data?.error) {
-          mensagem = erro.response.data.error;
+        if (typeof data === "string" && data.trim().length > 0) {
+          mensagem = data.trim();
+        } else if (typeof data?.message === "string" && data.message.trim().length > 0) {
+          mensagem = data.message.trim();
+        } else if (typeof data?.detail === "string" && data.detail.trim().length > 0) {
+          mensagem = data.detail.trim();
+        } else if (status === 409) {
+          mensagem = "Já existe uma conta cadastrada com este e-mail.";
+        } else if (typeof data?.error === "string" && data.error.trim().length > 0) {
+          mensagem = data.error.trim();
         }
       }
 

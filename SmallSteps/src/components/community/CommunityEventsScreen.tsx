@@ -23,6 +23,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import MaskInput, { Masks } from 'react-native-mask-input';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { CommunityEvent } from '@/src/types/event';
@@ -37,6 +39,73 @@ export interface CommunityEventsScreenProps {
   userRole?: string;
   isAdmin?: boolean;
   onBackPress?: () => void;
+}
+
+function dateObjToPtBr(date: Date): string {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function getTodayIso(): string {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayPtBr(): string {
+  return dateObjToPtBr(new Date());
+}
+
+function isoToPtBrDate(iso?: string): string {
+  if (!iso) return '';
+  const trimmed = iso.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+  return trimmed;
+}
+
+function ptBrToDateObj(ptBr: string): Date {
+  const match = ptBr.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) {
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
+      return parsed;
+    }
+  }
+  return new Date();
+}
+
+function ptBrToIsoDate(ptBr: string): string | null {
+  const trimmed = ptBr.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const parsed = new Date(year, month - 1, day);
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 export function CommunityEventsScreen({
@@ -69,6 +138,7 @@ export function CommunityEventsScreen({
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [activeDatePicker, setActiveDatePicker] = useState<'start' | 'end' | null>(null);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
@@ -143,14 +213,29 @@ export function CommunityEventsScreen({
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingEvent(null);
+    setActiveDatePicker(null);
     handleRemoveImage();
+  };
+
+  const handleDatePickerChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setActiveDatePicker(null);
+    }
+    if (event.type === 'dismissed' || !selectedDate) {
+      return;
+    }
+    const formatted = dateObjToPtBr(selectedDate);
+    if (activeDatePicker === 'start') {
+      setStartDate(formatted);
+    } else if (activeDatePicker === 'end') {
+      setEndDate(formatted);
+    }
   };
 
   const handleOpenCreateModal = () => {
     // Sugere datas e horários padrão
     setEditingEvent(null);
-    const today = new Date();
-    const formattedToday = today.toISOString().split('T')[0];
+    const formattedToday = getTodayPtBr();
     setStartDate(formattedToday);
     setEndDate(formattedToday);
     setStartTime('13:00');
@@ -167,8 +252,8 @@ export function CommunityEventsScreen({
     setTitle(event.titulo || '');
     setLocation(event.local || '');
     setDescription(event.descricao || '');
-    setStartDate(event.diaInicio || '');
-    setEndDate(event.diaFim || event.diaInicio || '');
+    setStartDate(isoToPtBrDate(event.diaInicio));
+    setEndDate(isoToPtBrDate(event.diaFim || event.diaInicio));
     setStartTime(event.horarioInicio ? event.horarioInicio.slice(0, 5) : '13:00');
     setEndTime(event.horarioFim ? event.horarioFim.slice(0, 5) : '19:00');
     setSelectedImageUri(event.foto || event.bannerUrl || null);
@@ -181,6 +266,21 @@ export function CommunityEventsScreen({
       Alert.alert('Campos obrigatórios', 'Por favor, preencha o título, local e descrição do evento.');
       return;
     }
+
+    const parsedStartDate = startDate.trim() ? ptBrToIsoDate(startDate) : null;
+    if (startDate.trim() && !parsedStartDate) {
+      Alert.alert('Data inválida', 'Por favor, informe a Data Início no formato DD/MM/AAAA.');
+      return;
+    }
+
+    const parsedEndDate = endDate.trim() ? ptBrToIsoDate(endDate) : null;
+    if (endDate.trim() && !parsedEndDate) {
+      Alert.alert('Data inválida', 'Por favor, informe a Data Fim no formato DD/MM/AAAA.');
+      return;
+    }
+
+    const isoStartDate = parsedStartDate || editingEvent?.diaInicio || getTodayIso();
+    const isoEndDate = parsedEndDate || isoStartDate;
 
     try {
       setIsSubmitting(true);
@@ -204,8 +304,8 @@ export function CommunityEventsScreen({
           titulo: title.trim(),
           local: location.trim(),
           descricao: description.trim(),
-          diaInicio: startDate || editingEvent.diaInicio || new Date().toISOString().split('T')[0],
-          diaFim: endDate || startDate || editingEvent.diaFim,
+          diaInicio: isoStartDate,
+          diaFim: isoEndDate,
           horarioInicio: startTime || '13:00',
           horarioFim: endTime || '19:00',
           idComunidade: Number(communityId) || editingEvent.idComunidade,
@@ -223,8 +323,8 @@ export function CommunityEventsScreen({
           titulo: title.trim(),
           local: location.trim(),
           descricao: description.trim(),
-          diaInicio: startDate || new Date().toISOString().split('T')[0],
-          diaFim: endDate || startDate,
+          diaInicio: isoStartDate,
+          diaFim: isoEndDate,
           horarioInicio: startTime || '13:00',
           horarioFim: endTime || '19:00',
           foto: fotoUrl,
@@ -501,25 +601,79 @@ export function CommunityEventsScreen({
               <View style={styles.row}>
                 <View style={styles.col}>
                   <Text style={[styles.inputLabel, { color: textColor }]}>Data Início</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: inputBg, color: textColor }]}
-                    placeholder="AAAA-MM-DD"
-                    placeholderTextColor={textMuted}
-                    value={startDate}
-                    onChangeText={setStartDate}
-                  />
+                  <View style={[styles.dateInputRow, { backgroundColor: inputBg }]}>
+                    <MaskInput
+                      style={[styles.dateMaskInput, { color: textColor }]}
+                      placeholder="DD/MM/AAAA"
+                      placeholderTextColor={textMuted}
+                      keyboardType="number-pad"
+                      mask={Masks.DATE_DDMMYYYY}
+                      value={startDate}
+                      onChangeText={(masked) => setStartDate(masked)}
+                    />
+                    {Platform.OS !== 'web' && (
+                      <TouchableOpacity
+                        onPress={() => setActiveDatePicker('start')}
+                        style={styles.calendarButton}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <MaterialIcons name="calendar-today" size={18} color={textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
                 <View style={styles.col}>
                   <Text style={[styles.inputLabel, { color: textColor }]}>Data Fim</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: inputBg, color: textColor }]}
-                    placeholder="AAAA-MM-DD"
-                    placeholderTextColor={textMuted}
-                    value={endDate}
-                    onChangeText={setEndDate}
-                  />
+                  <View style={[styles.dateInputRow, { backgroundColor: inputBg }]}>
+                    <MaskInput
+                      style={[styles.dateMaskInput, { color: textColor }]}
+                      placeholder="DD/MM/AAAA"
+                      placeholderTextColor={textMuted}
+                      keyboardType="number-pad"
+                      mask={Masks.DATE_DDMMYYYY}
+                      value={endDate}
+                      onChangeText={(masked) => setEndDate(masked)}
+                    />
+                    {Platform.OS !== 'web' && (
+                      <TouchableOpacity
+                        onPress={() => setActiveDatePicker('end')}
+                        style={styles.calendarButton}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <MaterialIcons name="calendar-today" size={18} color={textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </View>
+
+              {activeDatePicker && Platform.OS === 'android' && (
+                <DateTimePicker
+                  value={ptBrToDateObj(activeDatePicker === 'start' ? startDate : endDate)}
+                  mode="date"
+                  display="default"
+                  onChange={handleDatePickerChange}
+                />
+              )}
+
+              {activeDatePicker && Platform.OS === 'ios' && (
+                <View style={[styles.iosPickerContainer, { backgroundColor: inputBg, borderColor }]}>
+                  <DateTimePicker
+                    value={ptBrToDateObj(activeDatePicker === 'start' ? startDate : endDate)}
+                    mode="date"
+                    display="inline"
+                    locale="pt-BR"
+                    themeVariant={isDark ? 'dark' : 'light'}
+                    onChange={handleDatePickerChange}
+                  />
+                  <TouchableOpacity
+                    style={[styles.iosPickerDoneBtn, { backgroundColor: primaryColor }]}
+                    onPress={() => setActiveDatePicker(null)}
+                  >
+                    <Text style={styles.iosPickerDoneText}>Confirmar</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
 
               {/* Linha: Horários */}
               <View style={styles.row}>
@@ -748,6 +902,43 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     fontSize: 15,
+  },
+  dateInputRow: {
+    height: 46,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingRight: 10,
+  },
+  dateMaskInput: {
+    flex: 1,
+    height: '100%',
+    fontSize: 15,
+  },
+  calendarButton: {
+    paddingLeft: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iosPickerContainer: {
+    marginTop: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 8,
+    overflow: 'hidden',
+  },
+  iosPickerDoneBtn: {
+    alignSelf: 'flex-end',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  iosPickerDoneText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   textArea: {
     height: 90,

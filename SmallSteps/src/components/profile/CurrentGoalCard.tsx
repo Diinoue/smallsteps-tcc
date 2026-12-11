@@ -67,7 +67,7 @@ export function CurrentGoalCard({ goal, onViewPress }: CurrentGoalCardProps) {
             return (
               <View key={node.id} style={styles.nodeItem}>
                 <Text style={[styles.nodeLabel, { color: textSecondary }]} numberOfLines={1}>
-                  {formatNodeLabelPtBr(node.label)}
+                  {isCompleted ? formatNodeLabelPtBr(node.label) : ''}
                 </Text>
                 <View style={styles.pinWrapper}>
                   <MaterialIcons name="place" size={20} color={pinColor} />
@@ -172,6 +172,7 @@ const styles = StyleSheet.create({
   nodeLabel: {
     fontSize: 11,
     fontWeight: '500',
+    minHeight: 15,
     marginBottom: 2,
     textAlign: 'center',
   },
